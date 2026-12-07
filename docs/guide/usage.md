@@ -113,10 +113,20 @@ architekta github sync-descriptions ./project-a ./project-b
 
 ### Renaming a Project
 
-`rename` propagates a name change across filesystem, GitHub, conda,
-VS Code workspaces, submodules, and in-file references through a nine-stage
-pipeline. All stages plan before executing, and `--dry-run` previews the full
-plan without applying any mutation.
+`rename` changes the named places of a project name: the folder, the GitHub remote, the VS Code
+workspaces, the conda environment, the distribution name, the package folder, the imports, the
+dependency entries of the affected projects and the submodule URLs. All stages plan before
+executing, and `--dry-run` previews the full plan without applying any mutation.
+
+Every other occurrence of the old name is a free-text mention, such as a title in a README, a
+comment or a string naming a module. The command lists each mention with its file and its line,
+and replaces none of them.
+
+The pointers and the identifiers held by records and configurations, such as logical targets and
+the keys of a resolution context, are renamed by `anagraphe repository rename`. That command of
+Anagraphe and `architekta rename` are independent: each names the renamed repository by its
+folder, so either runs first. Architekta commits its own edits, one commit per repository, and
+leaves the uncommitted edits of the other command out of its commits.
 
 Preview a rename:
 
@@ -138,7 +148,8 @@ stops with status 2:
 architekta rename old-name new-name --yes
 ```
 
-Propagate cross-references into sibling projects affected by the rename:
+Rewrite the dependency entries, the imports and the submodule URLs of the projects that depend on
+the renamed project:
 
 ```sh
 architekta rename old-name new-name \
@@ -146,7 +157,7 @@ architekta rename old-name new-name \
   --affected-path ../sibling-b
 ```
 
-Replace former names alongside the current one:
+List the mentions of a former name alongside those of the current one:
 
 ```sh
 architekta rename old-name new-name --alias former-name
@@ -176,6 +187,12 @@ Skip the conda environment rename stage:
 architekta rename old-name new-name --skip conda
 ```
 
+Skip the rename of the GitHub repository, for example when the remote is renamed by another means:
+
+```sh
+architekta rename old-name new-name --skip git-remote
+```
+
 Rename without creating commits:
 
 ```sh
@@ -188,7 +205,7 @@ Rename, commit, and push in one invocation:
 architekta rename old-name new-name --push
 ```
 
-Print each file modification during execution:
+Print each folder rename and each file modification during execution:
 
 ```sh
 architekta rename old-name new-name --verbose

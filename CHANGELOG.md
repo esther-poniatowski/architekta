@@ -14,6 +14,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking**: `architekta rename` edits the named places of the project name only, and lists
+  every other mention of the old name without replacing it. The stages `self-refs` and
+  `cross-refs`, which replaced the old name by text in every tracked file, are removed. The
+  pointers and the identifiers held by records and configurations, such as logical targets and the
+  keys of a resolution context, are renamed by `anagraphe repository rename`, a separate command
+  that may run before or after the rename of Architekta.
+- `architekta rename` gains three stages:
+  - `package` renames the distribution name, the entry points, the package folder and the import
+    statements of the renamed project;
+  - `dependents` rewrites the dependency entries and the import statements of the affected
+    projects;
+  - `mentions` lists the free-text mentions of the old name, its folder, its remote, its
+    distribution, its package and its aliases.
+- `architekta rename` reads the GitHub repository from the `origin` remote of the renamed folder,
+  where it formerly assumed the old name; the stage `git-remote` is skipped when the remote already
+  bears the new name, and `--skip git-remote` skips it on request.
+- `architekta rename` moves a folder checked out as a submodule with `git mv` in its superproject,
+  and edits only the `url` of a `.gitmodules` entry naming the old remote.
+- `architekta rename` refuses only uncommitted changes of the paths that it changes, and commits
+  those paths by name, once per repository. An uncommitted change elsewhere, such as an edit by
+  `anagraphe repository rename`, stays out of its commits.
+- `architekta rename --alias` names a former name whose mentions are listed; it no longer replaces
+  that name.
+
 - The options of the command line follow the names shared by the tools of the workspace:
   - `architekta rename --path` becomes `--root`;
   - `architekta rename --workspace` becomes `--workspace-file`;
@@ -32,6 +56,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `architekta github sync-descriptions` exits with status 2 (formerly 1) when it finds no project.
 
 ### Removed
+
+- **Breaking**: the module `architekta.rename.patterns`, which replaced the old name by text; the
+  model `SubmoduleRef`; the surfaces `self-refs` and `cross-refs`.
 
 - The former names `rename --path`, `rename --workspace` and `env install-editable --path`, and the
   module `architekta.renamed_options` that resolved them. The former names are rejected.

@@ -43,9 +43,9 @@ GitHub, conda, workspace files, submodules, in-file references).
   synchronization, and cross-surface rename.
 - **Dry-run on every operation** — all commands support `--dry-run` to preview
   changes before applying them.
-- **Cross-surface coordination** — the rename pipeline propagates a name change
-  across filesystem, GitHub, conda, VS Code workspaces, submodules, and in-file
-  references in one invocation.
+- **Cross-surface coordination** — the rename pipeline changes the named places
+  of a project name (folder, GitHub, conda, VS Code workspaces, package, dependency
+  entries, submodules) in one invocation, and lists every other mention.
 - **Lightweight editable installs** — `.pth`-based mechanism avoids wheel and
   source distribution builds required by `pip install -e`.
 - **README-driven metadata** — descriptions propagate from README first sentences
@@ -75,9 +75,10 @@ GitHub, conda, workspace files, submodules, in-file references).
 
 ### Cross-surface rename
 
-- [x] Rename a project across filesystem, GitHub, conda, VS Code workspaces,
-  submodules, and in-file references through a nine-stage pipeline.
-  - Propagate changes to affected projects specified via `--affected-path`.
+- [x] Rename a project in its folder, GitHub remote, conda environment, VS Code
+  workspaces, package and submodules, and list the other mentions of its name.
+  - Rewrite the dependency entries and imports of the projects given by
+    `--affected-path`.
   - Preview the full plan with `--dry-run` before applying any mutation.
 
 ### Configuration

@@ -32,10 +32,15 @@ Spell-checking dictionaries are stored under `config/dictionaries/`:
 
 ## Rename Auto-Detection
 
-The `rename` command auto-detects two values when the corresponding flags are omitted:
+The `rename` command names the renamed project by its folder, given by `--root`. Each value below
+is read from that folder or given by an option:
 
-- **GitHub owner**: Extracted from the `origin` remote URL of the project repository. If the remote
-  is unavailable or does not point to GitHub, pass `--github-owner` explicitly.
+- **GitHub repository**: Extracted from the `origin` remote URL of the project repository. If the
+  remote is unavailable or does not point to GitHub, pass `--github-owner` explicitly; the
+  repository is then the old name.
+- **Distribution and package**: The `[project].name` of `pyproject.toml`. When it is the old name or
+  an alias, the stage `package` renames it to the new name, and renames the package folder under
+  `src/` or at the root, whose name derives from the distribution name.
 - **Conda environment name**: Not auto-detected. When `--conda-env` is omitted, the conda stage is
   skipped. When provided, the pipeline derives the new environment name by replacing the old project
   name within the supplied value.

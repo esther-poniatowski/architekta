@@ -1,6 +1,11 @@
 # Design: Cross-Surface Project Rename Pipeline
 
-**Status**: Proposed
+**Status**: Proposed; Architekta implements the stages of the pipeline that
+[Rename Pipeline](#rename-pipeline) describes. The stages `self-refs` and `cross-refs`, which replaced the
+old name by text in every tracked file, were replaced on 2026-12-07 by the stages `package`,
+`dependents` and `mentions`: Architekta edits the named places of a project name only, and
+`anagraphe repository rename` renames the pointers and the identifiers held by records and
+configurations. Architekta implements no registry of this note.
 
 ---
 
@@ -251,24 +256,18 @@ from the updated registry produces correct output everywhere.
 
 ### Overview
 
-The pipeline consists of nine ordered stages. Each stage is idempotent: running the
-pipeline a second time with the same arguments produces no additional changes.
+The pipeline consists of ten ordered stages. Each stage edits the named places of the project
+name, and only those; the stage `mentions` lists every other occurrence of the old name.
 
 ```
-┌─────────────┐     ┌─────────────┐     ┌──────────────┐     ┌──────────────┐
-│  1. Validate │ ──▶ │ 2. Filesystem│ ──▶ │ 3. Git remote │ ──▶ │ 4. Workspaces │
-└─────────────┘     └─────────────┘     └──────────────┘     └──────────────┘
-       │                                                             │
-       ▼                                                             ▼
-┌─────────────┐     ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
-│ 5. Conda env │ ──▶ │ 6. Self-refs  │ ──▶ │ 7. Cross-refs │ ──▶ │ 8. Submodules │
-└─────────────┘     └──────────────┘     └──────────────┘     └──────────────┘
-                                                                     │
-                                                                     ▼
-                                                              ┌──────────────┐
-                                                              │  9. Commit    │
-                                                              └──────────────┘
+validate -> filesystem -> git-remote -> workspaces -> conda
+         -> package -> dependents -> submodules -> mentions -> commit
 ```
+
+The pipeline names the renamed project by its folder: its GitHub repository is read from the
+`origin` remote of the folder, and its distribution from the `pyproject.toml` of the folder. The
+pipeline reads no value that `anagraphe repository rename` changes, such as the identifier of the
+repository, so the two commands run in either order.
 
 ### Stage details
 
@@ -283,7 +282,8 @@ pipeline a second time with the same arguments produces no additional changes.
 - The target GitHub repository name is available (`gh api`).
 - The target conda environment name is not already in use (`conda env list`).
 - All dependent and dependency projects are reachable on the filesystem.
-- The working trees of all affected repositories are clean (no uncommitted changes).
+- The paths that the stages change hold no uncommitted change. An uncommitted change elsewhere, such
+  as an edit by another command, is kept and stays out of the commits.
 
 **Output.** A `RenamePlan` object listing every file, path, and surface that will be
 modified. This plan is the input to all subsequent stages and to the `--dry-run` report.
@@ -294,6 +294,8 @@ modified. This plan is the input to all subsequent stages and to the `--dry-run`
 
 **Actions:**
 - `mv <root>/<old_path> <root>/<new_path>`
+- For a folder checked out as a submodule: `git mv <old_path> <new_path>` in its superproject,
+  which also updates the `path` of `.gitmodules`.
 
 **Constraints:**
 - Must run before stages 3–8, which need the directory to exist at its new path.
@@ -317,12 +319,9 @@ modified. This plan is the input to all subsequent stages and to the `--dry-run`
 **Purpose.** Update VS Code workspace files that reference the project.
 
 **Actions:**
-- Rename the project's own `.code-workspace` file if it embeds the old name.
-- In multi-root workspace files (e.g., `dev-repos.code-workspace`), update `folders[].name`
-  and `folders[].path` entries.
-
-**Discovery.** The registry declares which workspace files exist. Additionally, grep all
-`.code-workspace` files under `<root>` for the old name.
+- Rename the project's own `.code-workspace` file given by `--workspace-file`.
+- In every `.code-workspace` file under the parent folder of the project, rewrite the
+  `folders[].path` entries that name the renamed folder. A `folders[].name` entry is a mention.
 
 #### Stage 5 — Conda environment
 
@@ -336,83 +335,68 @@ modified. This plan is the input to all subsequent stages and to the `--dry-run`
 - Only runs if the project's identity record declares a `conda_env`.
 - Must run after Stage 2 (the `environment.yml` at the new path must be accessible).
 
-#### Stage 6 — Self-references
+#### Stage 6 — Package
 
-**Purpose.** Replace occurrences of the old name within the project's own files.
+**Purpose.** Rename the distribution and the import package of the project.
 
 **Actions:**
-- Collect all text patterns to search: the old name, its aliases, and absolute/relative
-  paths embedding the old name.
-- Search all tracked files in the repository (excluding binary files, vendored submodules,
-  and build artifacts).
-- Replace each occurrence with the corresponding new-name variant.
-
-**Pattern mapping:**
-```
-RS-ctx-dep-net          →  geonexus
-rs-ctx-dep-net          →  geonexus
-rs_ctx_dep_net          →  geonexus
-/research/RS-ctx-dep-net/  →  /research/geonexus/
-```
+- In `pyproject.toml`, rewrite `[project].name` and the module of each entry point.
+- `git mv src/<old_package> src/<new_package>`.
+- Rewrite the absolute import statements of the tracked Python sources.
 
 **Constraints:**
-- Exclude `vendor/` directories (submodule contents are updated via Stage 8).
-- Exclude `.git/` and build artifact directories.
-- Flag ambiguous replacements (e.g., substring matches) for manual review.
+- Runs only when the distribution name is the old name or an alias.
+- Each value is edited in place, and the file is parsed again; a value that also stands at another
+  place leaves the file unchanged, with a warning.
 
-#### Stage 7 — Cross-references
+#### Stage 7 — Dependents
 
-**Purpose.** Update mentions of the old name in all dependent and dependency projects.
+**Purpose.** Rewrite the dependency entries and the imports of the affected projects.
 
 **Actions:**
-- From the registry, resolve the set of **affected projects**: all projects that have a
-  dependency edge to or from the renamed project.
-- In each affected project, search tracked files for the old name patterns (same pattern
-  mapping as Stage 6).
-- Replace each occurrence.
-
-**Specific files to target per mechanism:**
-
-| Mechanism | Files to update |
-|-----------|----------------|
-| `editable-pip` | `environment.yml` (absolute pip paths), `pyproject.toml` (optional dep group names) |
-| `git-submodule` | `.gitmodules` (URL field) |
-| All | `CLAUDE.md`, `docs/`, `README.md`, `.claude/settings.json` |
+- In each tracked `pyproject.toml` and conda environment file of an affected project, rewrite the
+  entries that name the renamed project by its distribution name, by the URL of its GitHub remote,
+  or by a local path through its folder.
+- Rewrite the absolute import statements of the tracked Python sources.
 
 #### Stage 8 — Submodules
 
-**Purpose.** Update submodule references in projects that vendor the renamed project,
-and update submodule references _within_ the renamed project if its submodule sources
-were modified in Stage 7.
+**Purpose.** Rewrite the submodule URLs that name the old remote.
 
 **Actions:**
-
-_Case A: Another project vendors the renamed project._
-- Update `.gitmodules` URL from old remote to new remote.
+- In each affected project and in the superproject of the renamed folder,
+  `git config -f .gitmodules submodule.<name>.url <new_url>`.
 - `git submodule sync`
 
-_Case B: The renamed project vendors other projects whose files were modified in Stage 7._
-- In each affected source repo (e.g., `projects/eutaxis`), commit and push the
-  cross-reference changes from Stage 7.
-- In the renamed project, `git submodule update --remote <vendor/submodule>` to
-  advance the submodule pointer.
+#### Stage 9 — Mentions
 
-#### Stage 9 — Commit
-
-**Purpose.** Create commits in all affected repositories.
+**Purpose.** List the free-text mentions of the old name, which no stage replaces.
 
 **Actions:**
-- In each affected repository, stage the modified files and create a commit with a
-  standardized message:
+- In each tracked text file of the project and of the affected projects, list each line holding
+  the old name, its folder, its remote, its distribution, its package or an alias, once the earlier
+  stages have edited it.
+
+**Constraints:**
+- The pointers and the identifiers held by records and configurations appear among the mentions.
+  `anagraphe repository rename` renames them, before or after this pipeline.
+
+#### Stage 10 — Commit
+
+**Purpose.** Create one commit per changed repository.
+
+**Actions:**
+- In each repository, commit the paths changed by the stages, by name:
 
   ```text
-  chore: rename <old_name> references to <new_name>
+  chore: rename <old_name> to <new_name>
   ```
 
+- A repository holding a changed submodule also records the new commit of that submodule.
 - Optionally push all affected repositories (with `--push` flag).
 
 **Constraints:**
-- Stage specific files by name, not `git add -A`.
+- Nested repositories commit first.
 - Do not push by default — require explicit opt-in.
 
 ---
@@ -430,14 +414,14 @@ architekta rename <old_name> <new_name> [OPTIONS]
 | Flag | Description |
 |------|-------------|
 | `-r`, `--root <path>` | Path to the project directory (default: `ARCHITEKTA_ROOT`, else the current directory). |
-| `--affected-path <path>` | Path to a project affected by the rename. Repeatable. |
-| `--alias <name>` | Former project name to also replace. Repeatable. |
+| `--affected-path <path>` | Path to a project whose dependency entries, imports and submodules may name the renamed project. Repeatable. |
+| `--alias <name>` | Former project name whose mentions are also listed. Repeatable. |
 | `--github-owner <name>` | GitHub owner (auto-detected from git remote). |
 | `--conda-env <name>` | Current conda environment name. |
 | `--workspace-file <file>` | VS Code workspace filename. |
 | `--dry-run` | Show the full `RenamePlan` without executing any mutations. |
 | `--yes` | Answer the confirmation; required without a terminal, unless `--dry-run` is given. |
-| `--push` | Push commits in all affected repositories after Stage 9. |
+| `--push` | Push commits in all affected repositories after Stage 10. |
 | `--skip <stage>` | Skip a specific stage (e.g., `--skip conda` if the project has no conda env). |
 | `--no-commit` | Execute all stages but skip the final commit stage. |
 | `--verbose` | Print each file modification as it occurs. |
@@ -470,21 +454,16 @@ GitHub:
 Conda:
   rename env rs-ctx-dep → geonexus
 
-Self-references (23 occurrences in 11 files):
-  .claude/CLAUDE.md:13   rs-ctx-dep → geonexus
-  .claude/CLAUDE.md:14   rs-ctx-dep → geonexus
+Dependents (4 occurrences in 3 files):
+  projects/morpha/pyproject.toml:12    'rs-ctx-dep-net<1' → 'geonexus<1'
   ...
 
-Cross-references (18 occurrences in 9 files across 6 projects):
-  projects/dev/dependencies.yml:12    RS-ctx-dep-net → geonexus
+Mentions (23 occurrences in 11 files, left unchanged):
+  .claude/CLAUDE.md:13   'rs-ctx-dep'
   ...
 
-Submodules:
-  Push in: projects/eutaxis, projects/ktisma, projects/scholia
-  Update in: geonexus (vendor/eutaxis, vendor/ktisma, vendor/scholia)
-
-Commits (8 repositories):
-  geonexus, morpha, meandra, tessara, eikon, eutaxis, ktisma, scholia
+Commits (one per changed repository):
+  geonexus, morpha, ...
 ```
 
 ### Pre-mutation validation
@@ -492,16 +471,16 @@ Commits (8 repositories):
 Stage 1 must pass entirely before any mutation begins. If any check fails, the pipeline
 aborts with a diagnostic message. No partial state is created.
 
-### Clean-tree requirement
+### Uncommitted changes
 
-All affected repositories must have clean working trees (no uncommitted changes) before
-the pipeline starts. This ensures that the commits in Stage 9 contain only rename-related
-changes and that no user work is accidentally staged.
+The paths that the stages change must hold no uncommitted change before the pipeline writes any
+file. The check ensures that the commits of Stage 10 contain only the edits of the rename. An
+uncommitted change elsewhere, such as an edit by `anagraphe repository rename`, is kept.
 
 ### Staged file tracking
 
-A `RenamePlan` object tracks every file modification made by every stage. Stage 9 uses
-this manifest to stage exactly the modified files — never `git add -A`.
+Each stage reports the paths that it changes. Stage 10 commits exactly these paths, by name, so
+that no other change of the repository is committed.
 
 ### Post-rename audit
 
@@ -528,7 +507,7 @@ src/architekta/
 │   ├── plan.py              # Backward-compatibility re-exports
 │   ├── render.py            # Dry-run rendering
 │   ├── stages.py            # Stage planners and executor
-│   └── patterns.py          # Name pattern generation and replacement logic
+│   └── places.py            # Located edits of the named places, and the scan of mentions
 └── ...
 ```
 
@@ -558,32 +537,18 @@ The topological order of stages is load-bearing:
 
 - **Filesystem (2) before everything else**: All subsequent stages `cd` into or reference
   the new path.
-- **Git remote (3) before Submodules (8)**: Submodule URL updates must use the new remote.
-- **Cross-references (7) before Submodules (8)**: Source repo changes must be committed
-  and pushed before the vendoring project can update its submodule pointer.
-- **Commit (9) last**: All file modifications must be complete before committing.
+- **Filesystem (2) before Submodules (8)**: `git mv` changes the `path` of `.gitmodules`
+  first, and the URL is then set in the current file.
+- **Mentions (9) after every editing stage**: the edited lines are read in their new form.
+- **Commit (10) last**: every stage edits its files before the commit. Nested repositories
+  commit before the repository that records their commit.
 
-### Pattern generation
+### Named places
 
-Given an old name and its aliases, the pipeline generates a set of search-replace pairs.
-Each pair maps a specific textual form of the old identity to the corresponding new form:
-
-```python
-def generate_patterns(old: str, new: str, aliases: list[str], old_path: str, new_path: str):
-    """Generate (search, replace) pairs for all textual forms of the project identity."""
-    patterns = []
-    # Direct name forms
-    for alias in [old] + aliases:
-        patterns.append((alias, new))
-    # Absolute path forms
-    patterns.append((old_path, new_path))
-    # Conda env name (if different from project name)
-    # ... additional surface-specific patterns
-    return patterns
-```
-
-Patterns are applied in longest-first order to avoid partial substring replacements
-(e.g., replacing `RS-ctx-dep` before `RS-ctx-dep-net` would produce `geonexus-net`).
+Each named place is edited where its format locates it, never by replacing text across a file:
+a quoted TOML value, a YAML list item, an import statement located by the Python parser, a
+`path` value of a workspace file, a `.gitmodules` URL set by `git config`. A structured file is
+parsed again after the edit, and an edit that changes another value leaves the file unchanged.
 
 ---
 

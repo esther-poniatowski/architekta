@@ -131,24 +131,30 @@ causes the pyproject target to be skipped for that project without affecting the
 
 ## Command: `rename`
 
-**Description**: Rename a project across all surfaces -- filesystem, GitHub repository, conda
-environment, VS Code workspaces, git submodules, and in-file references -- through a nine-stage
-pipeline. Each stage plans before executing. `--dry-run` previews the full plan without applying any
-mutation.
+**Description**: Rename a project in its named places -- folder, GitHub repository, VS Code
+workspaces, conda environment, distribution name, package folder, imports, dependency entries of the
+affected projects and submodule URLs -- and list every other mention of the old name without
+replacing it. Each stage plans before executing. `--dry-run` previews the full plan without applying
+any mutation.
+
+The pointers and the identifiers held by records and configurations are renamed by
+`anagraphe repository rename`, a separate command. Both commands name the renamed repository by its
+folder, so either runs first.
 
 **Pipeline stages** (executed in order):
 
-| #   | Stage      | Action                                                    |
-| --- | ---------- | --------------------------------------------------------- |
-| 1   | validate   | Check preconditions (paths exist, repos clean)            |
-| 2   | filesystem | Rename the local project directory                        |
-| 3   | git-remote | Rename the GitHub repository and update the local remote  |
-| 4   | workspaces | Rename and update VS Code `.code-workspace` files         |
-| 5   | conda      | Rename the conda environment (skippable)                  |
-| 6   | self-refs  | Replace old name in the project's own tracked files       |
-| 7   | cross-refs | Replace old name in affected sibling projects             |
-| 8   | submodules | Update `.gitmodules` and sync submodule URLs              |
-| 9   | commit     | Stage, commit, and optionally push all changes (skippable)|
+| #   | Stage      | Action                                                                     |
+| --- | ---------- | -------------------------------------------------------------------------- |
+| 1   | validate   | Check that the folder exists, that the target does not, and that the paths changed by the stages hold no uncommitted change |
+| 2   | filesystem | Rename the folder; a submodule folder is moved by `git mv` in its superproject |
+| 3   | git-remote | Rename the GitHub repository of the `origin` remote and update the remote (skippable) |
+| 4   | workspaces | Rename the workspace file, and rewrite the folder paths of `.code-workspace` files |
+| 5   | conda      | Rename the conda environment and the `name` of its environment file (skippable) |
+| 6   | package    | Rename the distribution name, the entry points, the package folder and the imports of the project |
+| 7   | dependents | Rewrite the dependency entries and the imports of the affected projects    |
+| 8   | submodules | Rewrite the `.gitmodules` URLs naming the old remote, and sync them        |
+| 9   | mentions   | List every other mention of the old name, without replacing it            |
+| 10  | commit     | Commit the changed paths by name, once per repository, and optionally push (skippable) |
 
 **Inputs**:
 
@@ -160,15 +166,18 @@ mutation.
   environment variable `ARCHITEKTA_ROOT`, else to the current folder. Architekta has no
   configuration file, so the command does not search the ancestors of the current folder.
 
-- `--affected-path PATH` (optional, repeatable): Path to a sibling project affected by the rename.
-  The pipeline scans each affected project for cross-references. Repeat the flag for multiple
-  projects: `--affected-path ../a --affected-path ../b`.
+- `--affected-path PATH` (optional, repeatable): Path to a project that depends on the renamed
+  project. The pipeline rewrites its dependency entries in `pyproject.toml` and in conda environment
+  files, its imports and its submodule URLs, and lists its other mentions. Repeat the flag for
+  multiple projects: `--affected-path ../a --affected-path ../b`.
 
-- `--alias NAME` (optional, repeatable): Former project name to replace alongside the current one.
-  Repeat for multiple aliases: `--alias old-alias-1 --alias old-alias-2`.
+- `--alias NAME` (optional, repeatable): Former project name whose mentions are listed alongside
+  those of the current one. When the distribution name is an alias, it is renamed. Repeat for
+  multiple aliases: `--alias old-alias-1 --alias old-alias-2`.
 
 - `--github-owner OWNER` (optional): GitHub owner/organization. Auto-detected from the `origin` git
-  remote when omitted. Pass explicitly when the remote is unavailable or points to a fork.
+  remote when omitted, together with the repository. Pass explicitly when the remote is unavailable
+  or points to a fork.
 
 - `--conda-env NAME` (optional): Current conda environment name. Required only when the environment
   name differs from the project name. The pipeline derives the new environment name by replacing the
@@ -178,8 +187,8 @@ mutation.
   The pipeline renames the file and updates references inside all `.code-workspace` files under the
   workspace root.
 
-- `--dry-run` (optional, default=False): Plan all nine stages and print the full change report
-  without applying any mutation.
+- `--dry-run` (optional, default=False): Plan all stages and print the full change report, the
+  mentions included, without applying any mutation.
 
 - `--yes` (optional, default=False): Answer yes to the confirmation. A rename changes the files of
   the researcher, so the command asks for a confirmation on a terminal; without a terminal and
@@ -191,14 +200,14 @@ mutation.
 Options may be written before, between or after the two names. An unknown option or an extra
 argument is a usage error.
 
-- `--skip STAGE` (optional, repeatable): Skip a named stage. Only skippable stages (`conda`,
-  `commit`) can be skipped: `--skip conda --skip commit`.
+- `--skip STAGE` (optional, repeatable): Skip a named stage. Only skippable stages (`git-remote`,
+  `conda`, `commit`) can be skipped: `--skip conda --skip commit`.
 
 - `--no-commit` (optional, default=False): Shorthand for `--skip commit`. Execute all stages except
   the final commit.
 
 - `--verbose` (optional, default=False): Print each file modification and path rename as the
-  pipeline executes.
+  pipeline executes. The mentions are printed with or without this option.
 
 **Outputs**:
 
@@ -223,12 +232,15 @@ argument is a usage error.
 - Renames the project directory on the filesystem.
 - Renames the GitHub repository via `gh api`.
 - Renames the conda environment via `conda rename`.
-- Modifies tracked files across the project and all affected projects.
-- Creates git commits (unless `--no-commit` or `--skip commit`).
+- Edits the named places in the tracked files of the project and of the affected projects, and no
+  other text.
+- Creates one git commit per changed repository, of the changed paths only (unless `--no-commit` or
+  `--skip commit`). A repository holding a changed submodule records its new commit.
 - Pushes commits (when `--push` is passed).
 
 **Dependencies**:
 
 - Requires the GitHub CLI (`gh`) for stage 3 (git-remote).
 - Requires `conda` for stage 5 (conda).
-- All repositories must have a clean working tree (no uncommitted changes).
+- The paths that the stages change must hold no uncommitted change. Other uncommitted changes are
+  kept, and stay out of the commits.

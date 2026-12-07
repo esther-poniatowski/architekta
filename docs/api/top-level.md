@@ -32,8 +32,9 @@ installed as a script. Top-level commands:
 - `info` — Display diagnostic information.
 
 Subcommand groups are mounted on the root application from sibling packages:
-`env` (environment management), `github` (repository management), and
-`rename` (cross-surface project rename pipeline).
+`env` (environment management) and `github` (repository management). The command
+`rename` (cross-surface project rename pipeline) is a plain command, so that its options
+may follow its positional names.
 
 <a id="architekta.cli.cli_info"></a>
 
@@ -89,7 +90,7 @@ Bases: [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
 
 ### *class* architekta.diagnostics.DiagnosticEntry(level: 'DiagnosticLevel', context: 'str', message: 'str')
 
-Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 <a id="architekta.diagnostics.DiagnosticEntry.level"></a>
 
@@ -97,11 +98,11 @@ Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
 
 <a id="architekta.diagnostics.DiagnosticEntry.context"></a>
 
-#### context *: [str](https://docs.python.org/3/library/stdtypes.html#str)*
+#### context *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 <a id="architekta.diagnostics.DiagnosticEntry.message"></a>
 
-#### message *: [str](https://docs.python.org/3/library/stdtypes.html#str)*
+#### message *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 <a id="architekta.diagnostics.emit"></a>
 
@@ -119,7 +120,7 @@ Shared infrastructure utilities.
 
 ### *exception* architekta.infrastructure.GitError
 
-Bases: [`Exception`](https://docs.python.org/3/library/exceptions.html#Exception)
+Bases: [`Exception`](https://docs.python.org/3/builtins/exceptions.html#Exception)
 
 Raised when a git operation fails at the infrastructure layer.
 
@@ -127,29 +128,29 @@ Raised when a git operation fails at the infrastructure layer.
 
 ### *class* architekta.infrastructure.CommandResult(args, returncode, stdout, stderr)
 
-Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Structured subprocess result for infrastructure callers.
 
 <a id="architekta.infrastructure.CommandResult.args"></a>
 
-#### args *: [tuple](https://docs.python.org/3/library/stdtypes.html#tuple)[[str](https://docs.python.org/3/library/stdtypes.html#str), ...]*
+#### args *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]*
 
 <a id="architekta.infrastructure.CommandResult.returncode"></a>
 
-#### returncode *: [int](https://docs.python.org/3/library/functions.html#int)*
+#### returncode *: [int](https://docs.python.org/3/builtins/functions.html#int)*
 
 <a id="architekta.infrastructure.CommandResult.stdout"></a>
 
-#### stdout *: [str](https://docs.python.org/3/library/stdtypes.html#str)*
+#### stdout *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 <a id="architekta.infrastructure.CommandResult.stderr"></a>
 
-#### stderr *: [str](https://docs.python.org/3/library/stdtypes.html#str)*
+#### stderr *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 <a id="architekta.infrastructure.CommandResult.ok"></a>
 
-#### *property* ok *: [bool](https://docs.python.org/3/library/functions.html#bool)*
+#### *property* ok *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
 
 <a id="architekta.infrastructure.run_command"></a>
 
@@ -167,6 +168,27 @@ Return all files tracked by git in a repository, excluding ignored files.
   [**GitError**](#architekta.infrastructure.GitError) – If the git command fails (e.g., not a git repo, git unavailable, bad path).
       Callers that want to tolerate unavailable repos must catch this explicitly.
 
+<a id="architekta.infrastructure.repository_root"></a>
+
+### architekta.infrastructure.repository_root(path)
+
+Return the nearest folder, from `path` upwards, holding a `.git` folder or file.
+
+The path need not exist, so that a planner can locate the repository of a path that a later
+step creates. A submodule holds a `.git` file, and is its own repository.
+
+<a id="architekta.infrastructure.superproject"></a>
+
+### architekta.infrastructure.superproject(repo_path)
+
+Return the root of the repository holding `repo_path` as a submodule, or `None`.
+
+<a id="architekta.infrastructure.is_tracked"></a>
+
+### architekta.infrastructure.is_tracked(path)
+
+Return whether Git tracks a file in its repository.
+
 <a id="architekta.infrastructure.is_text_file"></a>
 
 ### architekta.infrastructure.is_text_file(path)
@@ -177,17 +199,17 @@ Return True if the file can be decoded as UTF-8 text.
 
 ### *class* architekta.infrastructure.GithubSlug(owner, repo)
 
-Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A validated GitHub owner/repo identifier.
 
 <a id="architekta.infrastructure.GithubSlug.owner"></a>
 
-#### owner *: [str](https://docs.python.org/3/library/stdtypes.html#str)*
+#### owner *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 <a id="architekta.infrastructure.GithubSlug.repo"></a>
 
-#### repo *: [str](https://docs.python.org/3/library/stdtypes.html#str)*
+#### repo *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 <a id="architekta.infrastructure.GithubSlug.from_url"></a>
 
@@ -197,7 +219,7 @@ Extract owner/repo from a GitHub URL, or return `None`.
 
 <a id="architekta.infrastructure.GithubSlug.ssh_url"></a>
 
-#### *property* ssh_url *: [str](https://docs.python.org/3/library/stdtypes.html#str)*
+#### *property* ssh_url *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 Return the SSH clone URL for this repository.
 

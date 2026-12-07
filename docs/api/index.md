@@ -20,7 +20,7 @@
 * [Rename](rename.md)
   * [Commands](rename.md#module-architekta.rename.commands)
   * [Models](rename.md#module-architekta.rename.models)
-  * [Patterns](rename.md#module-architekta.rename.patterns)
+  * [Places](rename.md#module-architekta.rename.places)
   * [Context](rename.md#module-architekta.rename.context)
   * [Plan](rename.md#module-architekta.rename.plan)
   * [Stages](rename.md#module-architekta.rename.stages)

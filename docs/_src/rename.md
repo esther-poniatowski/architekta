@@ -20,10 +20,10 @@ Cross-surface project rename pipeline.
    :show-inheritance:
 ```
 
-## Patterns
+## Places
 
 ```{eval-rst}
-.. automodule:: architekta.rename.patterns
+.. automodule:: architekta.rename.places
    :members:
    :undoc-members:
    :show-inheritance:
