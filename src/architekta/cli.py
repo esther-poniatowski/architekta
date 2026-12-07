@@ -64,5 +64,9 @@ app.add_typer(github_app, name="github")
 # --- Cross-surface Project Rename -----------------------------------------------------------------
 
 app.command(
-    "rename", help="Rename a project across all surfaces (filesystem, GitHub, conda, files).",
+    "rename",
+    help=(
+        "Rename a project in its folder, remote, workspaces, environment, package and dependents, "
+        "and list the other mentions of its name."
+    ),
 )(rename)

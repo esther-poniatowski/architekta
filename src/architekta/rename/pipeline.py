@@ -14,22 +14,25 @@ from architekta.rename.models import (
     Surface,
     STAGE_COMMIT,
     STAGE_CONDA,
-    STAGE_CROSS_REFS,
+    STAGE_DEPENDENTS,
     STAGE_FILESYSTEM,
     STAGE_GIT_REMOTE,
-    STAGE_SELF_REFS,
+    STAGE_MENTIONS,
+    STAGE_PACKAGE,
     STAGE_SUBMODULES,
     STAGE_VALIDATE,
     STAGE_WORKSPACES,
 )
 from architekta.rename.stages import (
     execute_stage_plan,
+    find_dirty_targets,
     plan_commit,
     plan_conda,
-    plan_cross_refs,
+    plan_dependents,
     plan_filesystem,
     plan_git_remote,
-    plan_self_refs,
+    plan_mentions,
+    plan_package,
     plan_submodules,
     plan_validate,
     plan_workspaces,
@@ -61,55 +64,91 @@ _ALL_STAGE_NAMES = (
     STAGE_GIT_REMOTE,
     STAGE_WORKSPACES,
     STAGE_CONDA,
-    STAGE_SELF_REFS,
-    STAGE_CROSS_REFS,
+    STAGE_PACKAGE,
+    STAGE_DEPENDENTS,
     STAGE_SUBMODULES,
+    STAGE_MENTIONS,
     STAGE_COMMIT,
 )
 
 _STAGES: tuple[StageDescriptor, ...] = (
     StageDescriptor(
-        1, STAGE_VALIDATE, False, plan_validate,
+        1,
+        STAGE_VALIDATE,
+        False,
+        plan_validate,
         depends_on=(),
         surfaces=(Surface.FILESYSTEM,),
     ),
     StageDescriptor(
-        2, STAGE_FILESYSTEM, False, plan_filesystem,
+        2,
+        STAGE_FILESYSTEM,
+        False,
+        plan_filesystem,
         depends_on=(STAGE_VALIDATE,),
         surfaces=(Surface.FILESYSTEM,),
     ),
     StageDescriptor(
-        3, STAGE_GIT_REMOTE, False, plan_git_remote,
+        3,
+        STAGE_GIT_REMOTE,
+        True,
+        plan_git_remote,
         depends_on=(STAGE_FILESYSTEM,),
         surfaces=(Surface.GITHUB, Surface.GIT),
     ),
     StageDescriptor(
-        4, STAGE_WORKSPACES, False, plan_workspaces,
+        4,
+        STAGE_WORKSPACES,
+        False,
+        plan_workspaces,
         depends_on=(STAGE_FILESYSTEM,),
         surfaces=(Surface.VSCODE_WORKSPACE,),
     ),
     StageDescriptor(
-        5, STAGE_CONDA, True, plan_conda,
-        depends_on=(STAGE_VALIDATE,),
+        5,
+        STAGE_CONDA,
+        True,
+        plan_conda,
+        depends_on=(STAGE_FILESYSTEM,),
         surfaces=(Surface.CONDA,),
     ),
     StageDescriptor(
-        6, STAGE_SELF_REFS, False, plan_self_refs,
-        depends_on=(STAGE_VALIDATE,),
-        surfaces=(Surface.SELF_REFERENCES,),
+        6,
+        STAGE_PACKAGE,
+        False,
+        plan_package,
+        depends_on=(STAGE_FILESYSTEM,),
+        surfaces=(Surface.PACKAGE,),
     ),
     StageDescriptor(
-        7, STAGE_CROSS_REFS, False, plan_cross_refs,
-        depends_on=(STAGE_VALIDATE,),
-        surfaces=(Surface.CROSS_REFERENCES,),
+        7,
+        STAGE_DEPENDENTS,
+        False,
+        plan_dependents,
+        depends_on=(STAGE_FILESYSTEM,),
+        surfaces=(Surface.DEPENDENCIES,),
     ),
     StageDescriptor(
-        8, STAGE_SUBMODULES, False, plan_submodules,
-        depends_on=(STAGE_CROSS_REFS,),
+        8,
+        STAGE_SUBMODULES,
+        False,
+        plan_submodules,
+        depends_on=(STAGE_FILESYSTEM,),
         surfaces=(Surface.SUBMODULES,),
     ),
     StageDescriptor(
-        9, STAGE_COMMIT, True, plan_commit,
+        9,
+        STAGE_MENTIONS,
+        False,
+        plan_mentions,
+        depends_on=_ALL_STAGE_NAMES[1:8],  # skips the lines edited by every editing stage
+        surfaces=(),
+    ),
+    StageDescriptor(
+        10,
+        STAGE_COMMIT,
+        True,
+        plan_commit,
         depends_on=_ALL_STAGE_NAMES[:-1],  # depends on all others
         surfaces=(Surface.GIT,),
     ),
@@ -170,10 +209,10 @@ def run_rename_pipeline(
     project_path:
         Path to the project directory being renamed.
     affected_paths:
-        Paths to other projects whose files should be scanned for
-        cross-references to the old name.
+        Paths to other projects whose dependency entries, imports and
+        submodules may name the renamed project.
     aliases:
-        Former project names that should also be replaced.
+        Former project names whose free-text mentions are also listed.
     github_slug:
         Pre-resolved GitHub owner/repo slug.  If ``None``, the context builder
         will raise an error.  Resolve at the CLI layer via
@@ -187,8 +226,8 @@ def run_rename_pipeline(
     push:
         If True, push commits in all affected repositories after commit stage.
     skip_stages:
-        Set of stage names to skip (must be skippable stages, e.g.
-        ``{"conda", "commit"}``).
+        Set of stage names to skip (must be skippable stages:
+        ``git-remote``, ``conda``, ``commit``).
     no_commit:
         Convenience shorthand that adds ``"commit"`` to skip_stages.
     verbose:
@@ -203,8 +242,14 @@ def run_rename_pipeline(
     Raises
     ------
     RenameError
-        If project parameters are invalid or Stage 1 (Validate) reports
-        errors.
+        If project parameters are invalid.
+
+    Notes
+    -----
+    Once every stage is planned, the paths that the stages change and commit must hold no
+    uncommitted change; otherwise the validate stage reports them, and nothing is executed. A
+    change elsewhere in a repository, such as an edit by another command, is kept and left out of
+    the commits.
     """
     skip: frozenset[str] = frozenset(skip_stages or set())
     if no_commit:
@@ -262,6 +307,22 @@ def run_rename_pipeline(
                 dry_run=dry_run,
                 stages=tuple(stage_reports),
             )
+
+    # ── Uncommitted changes of the targets: refuse before any mutation ──────
+    dirty = find_dirty_targets(stage_reports)
+    if dirty:
+        stage_reports[0] = StageReport(
+            stage_id=stage_reports[0].stage_id,
+            name=STAGE_VALIDATE,
+            error="Uncommitted changes in paths that the rename changes; commit or stash them:\n"
+            + "\n".join(f"  {line}" for line in dirty),
+        )
+        return PipelineReport(
+            old_name=old_name,
+            new_name=new_name,
+            dry_run=dry_run,
+            stages=tuple(stage_reports),
+        )
 
     # ── Phase 2: Execute (only when not dry_run) ─────────────────────────────
     if not dry_run:

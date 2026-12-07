@@ -36,6 +36,12 @@ def render_dry_run(report: PipelineReport) -> str:
             section_lines.append(f"  {cmd.description}: {' '.join(str(a) for a in cmd.args)}")
         if stage.description:
             section_lines.append(f"  {stage.description}")
+        for mention in stage.mentions:
+            section_lines.append(
+                f"    {mention.path}:{mention.line_number}  {mention.line.strip()!r}"
+            )
+        for warning in stage.warnings:
+            section_lines.append(f"  warning: {warning}")
 
         if section_lines:
             lines.append(f"[{stage.name}]")

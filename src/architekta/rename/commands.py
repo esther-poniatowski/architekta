@@ -7,6 +7,12 @@ command does not search the ancestors of the current folder.
 A rename changes the files of the researcher, so the command asks for a confirmation on a terminal.
 ``--yes`` answers it; without a terminal and without ``--yes``, the command stops with status 2.
 ``--dry-run`` needs no confirmation, since it changes nothing.
+
+The command edits the named places of the project name only: the folder, the GitHub remote, the
+VS Code workspaces, the conda environment, the distribution name, the package folder, the imports,
+the dependency entries of the affected projects and the submodule URLs. It lists every other
+mention of the old name without replacing it. The pointers and the identifiers held by records and
+configurations belong to the tool owning their format, which renames them by its own command.
 """
 
 import sys
@@ -35,12 +41,15 @@ def rename(
     affected_path: Optional[List[Path]] = typer.Option(
         None,
         "--affected-path",
-        help="Path to a project affected by the rename. Repeatable.",
+        help=(
+            "Path to a project whose dependency entries, imports and submodules may name the "
+            "renamed project. Repeatable."
+        ),
     ),
     alias: Optional[List[str]] = typer.Option(
         None,
         "--alias",
-        help="Former project name to also replace. Repeatable.",
+        help="Former project name whose free-text mentions are also listed. Repeatable.",
     ),
     github_owner: Optional[str] = typer.Option(
         None, "--github-owner", help="GitHub owner (auto-detected from git remote).",
@@ -63,16 +72,16 @@ def rename(
     skip: Optional[List[str]] = typer.Option(
         None,
         "--skip",
-        help="Stage name to skip. Repeatable: --skip conda --skip commit.",
+        help="Stage to skip: git-remote, conda or commit. Repeatable: --skip conda --skip commit.",
     ),
     no_commit: bool = typer.Option(
         False, "--no-commit", help="Execute all stages but skip the commit stage."
     ),
     verbose: bool = typer.Option(
-        False, "--verbose", help="Print each file modification as it occurs."
+        False, "--verbose", help="Print each folder rename and each file modification."
     ),
 ) -> None:
-    """Rename a project across the filesystem, GitHub, conda, and all files."""
+    """Rename a project in its folder, remote, workspaces, environment, package and dependents."""
     project_path = Path(root).resolve()
     affected_paths = tuple(affected_path or [])
 
@@ -147,7 +156,7 @@ def _confirm(
         scope += f" and {len(affected_paths)} affected project(s)"
     typer.confirm(
         f"Rename {old_name} to {new_name} in {scope}? This changes files, folders, the GitHub "
-        "repository and the conda environment (preview with --dry-run).",
+        "repository and the conda environment, and commits them (preview with --dry-run).",
         default=False,
         abort=True,
     )
@@ -174,15 +183,31 @@ def _print_report(report: "object", *, verbose: bool) -> None:
                 summary.append(f"{n_edits} edit(s) in {n_files} file(s)")
             if n_cmds:
                 summary.append(f"{n_cmds} command(s)")
+            if stage.description:
+                summary.append(stage.description)
             detail = ", ".join(summary) if summary else "no changes"
             emit(DiagnosticEntry(DiagnosticLevel.OK, stage.name, detail))
+            for warning in stage.warnings:
+                emit(DiagnosticEntry(DiagnosticLevel.WARN, stage.name, warning))
+            _print_details(stage, verbose=verbose)
 
-            if verbose:
-                for rename_op in stage.path_renames:
-                    typer.echo(f"       mv {rename_op.old} \u2192 {rename_op.new}", err=True)
-                for edit in stage.file_edits:
-                    typer.echo(
-                        f"       {edit.path}:{edit.line_number}  "
-                        f"{edit.old_line!r} \u2192 {edit.new_line!r}",
-                        err=True,
-                    )
+
+def _print_details(stage: "object", *, verbose: bool) -> None:
+    """Print the free-text mentions of a stage, and its renames and edits when verbose."""
+    from architekta.rename.models import StageReport
+
+    assert isinstance(stage, StageReport)
+    if verbose:
+        for rename_op in stage.path_renames:
+            typer.echo(f"       mv {rename_op.old} \u2192 {rename_op.new}", err=True)
+        for edit in stage.file_edits:
+            typer.echo(
+                f"       {edit.path}:{edit.line_number}  "
+                f"{edit.old_line!r} \u2192 {edit.new_line!r}",
+                err=True,
+            )
+    for mention in stage.mentions:
+        typer.echo(
+            f"       {mention.path}:{mention.line_number}  {mention.line.strip()!r}",
+            err=True,
+        )

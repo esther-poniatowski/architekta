@@ -62,6 +62,39 @@ def list_tracked_files(repo_path: Path) -> list[Path]:
     ]
 
 
+def repository_root(path: Path) -> Path | None:
+    """Return the nearest folder, from ``path`` upwards, holding a ``.git`` folder or file.
+
+    The path need not exist, so that a planner can locate the repository of a path that a later
+    step creates. A submodule holds a ``.git`` file, and is its own repository.
+    """
+    current = path
+    while True:
+        if (current / ".git").exists():
+            return current
+        if current == current.parent:
+            return None
+        current = current.parent
+
+
+def superproject(repo_path: Path) -> Path | None:
+    """Return the root of the repository holding ``repo_path`` as a submodule, or ``None``."""
+    result = run_command(
+        ["git", "-C", str(repo_path), "rev-parse", "--show-superproject-working-tree"]
+    )
+    if not result.ok or not result.stdout:
+        return None
+    return Path(result.stdout).resolve()
+
+
+def is_tracked(path: Path) -> bool:
+    """Return whether Git tracks a file in its repository."""
+    result = run_command(
+        ["git", "-C", str(path.parent), "ls-files", "--error-unmatch", "--", path.name]
+    )
+    return result.ok
+
+
 def is_text_file(path: Path) -> bool:
     """Return True if the file can be decoded as UTF-8 text."""
     try:

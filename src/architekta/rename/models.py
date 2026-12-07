@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Union
 
 from architekta.infrastructure import CommandResult, GithubSlug, run_command
-from architekta.rename.patterns import PatternPair
 
 
 # ── Stage name constants ──────────────────────────────────────────────────────
@@ -18,9 +17,10 @@ STAGE_FILESYSTEM = "filesystem"
 STAGE_GIT_REMOTE = "git-remote"
 STAGE_WORKSPACES = "workspaces"
 STAGE_CONDA = "conda"
-STAGE_SELF_REFS = "self-refs"
-STAGE_CROSS_REFS = "cross-refs"
+STAGE_PACKAGE = "package"
+STAGE_DEPENDENTS = "dependents"
 STAGE_SUBMODULES = "submodules"
+STAGE_MENTIONS = "mentions"
 STAGE_COMMIT = "commit"
 
 
@@ -28,20 +28,19 @@ STAGE_COMMIT = "commit"
 
 
 class Surface(str, Enum):
-    """A location where a project's name is encoded.
+    """A named place of a project name that the rename edits.
 
-    The rename pipeline must update every surface where the old name appears.
-    Surfaces are an enumerated classification: each stage targets one or more
-    surfaces, and the union of all covered surfaces defines the pipeline's
-    completeness guarantee.
+    Each stage edits one or more surfaces. The pointers and the identifiers that records and
+    configurations hold are no surface of the rename: the tool owning their format rewrites them by
+    its own command, and the rename lists their occurrences among the free-text mentions.
     """
 
     FILESYSTEM = "filesystem"
     GITHUB = "github"
     VSCODE_WORKSPACE = "vscode"
     CONDA = "conda"
-    SELF_REFERENCES = "self-refs"
-    CROSS_REFERENCES = "cross-refs"
+    PACKAGE = "package"
+    DEPENDENCIES = "dependencies"
     SUBMODULES = "submodules"
     GIT = "git"
 
@@ -53,11 +52,14 @@ class Surface(str, Enum):
 class ProjectIdentity:
     """The identifying attributes of a project across all surfaces.
 
-    This is the central domain entity of the rename pipeline. It captures
-    everything about a project that may be encoded in another location and
-    therefore must be updated during a rename. It exists in two instances
-    within a ``RenameContext``: one for the pre-rename state (``old``) and
-    one for the post-rename state (``new``).
+    The renamed project is named by its folder: its remote and its distribution are read from the
+    folder, never from a value that a record or a configuration holds. The identity exists in two
+    instances within a ``RenameContext``: one for the state before the rename (``old``) and one for
+    the state after it (``new``).
+
+    ``distribution`` is the ``[project].name`` of ``pyproject.toml``, and ``package`` the folder of
+    the import package; each is ``None`` when the project declares none, or when the rename leaves
+    it unchanged.
     """
 
     name: str
@@ -65,6 +67,8 @@ class ProjectIdentity:
     github: GithubSlug
     conda_env: str | None = None
     workspace: str | None = None
+    distribution: str | None = None
+    package: str | None = None
 
 
 # ── Immutable change records ──────────────────────────────────────────────────
@@ -72,12 +76,33 @@ class ProjectIdentity:
 
 @dataclass(frozen=True)
 class FileEdit:
-    """A single changed line produced by a pattern replacement."""
+    """A single changed line of a named place, at the path of the file before the rename."""
 
     path: Path
     line_number: int
     old_line: str
     new_line: str
+
+
+@dataclass(frozen=True)
+class Mention:
+    """A line holding a free-text mention of the old name, which the rename leaves unchanged."""
+
+    path: Path
+    line_number: int
+    line: str
+
+
+@dataclass(frozen=True)
+class CommitPath:
+    """A path that a stage changes, to be committed in its repository.
+
+    ``repository`` is the root of the repository before the rename, and ``path`` the pathspec
+    relative to that root after the rename. A move contributes both its former and its new path.
+    """
+
+    repository: Path
+    path: str
 
 
 @dataclass(frozen=True)
@@ -157,7 +182,7 @@ class CommandOutcome:
 
 @dataclass(frozen=True)
 class FileProcessingResult:
-    """Result of reading a file, applying patterns, and preparing a write."""
+    """Result of reading a file, editing its named places, and preparing a write."""
 
     edits: list[FileEdit]
     pending_write: PendingWrite | None
@@ -181,16 +206,13 @@ class StageReport:
     error: str | None = None
     description: str = ""
     warnings: list[str] = field(default_factory=list)
+    mentions: tuple[Mention, ...] = ()
+    commit_paths: tuple[CommitPath, ...] = ()
 
     @property
     def succeeded(self) -> bool:
+        """Return whether the stage reports no error."""
         return self.error is None
-
-    @property
-    def modified_files(self) -> frozenset[Path]:
-        renamed_new = frozenset(r.new for r in self.path_renames)
-        edited = frozenset(e.path for e in self.file_edits)
-        return renamed_new | edited
 
 
 @dataclass(frozen=True)
@@ -219,13 +241,8 @@ class PipelineReport:
 
     @property
     def succeeded(self) -> bool:
+        """Return whether every stage reports no error."""
         return all(s.succeeded for s in self.stages)
-
-    @property
-    def all_modified_files(self) -> frozenset[Path]:
-        return frozenset(
-            path for stage in self.stages for path in stage.modified_files
-        )
 
     def find_stage(self, name: str) -> StageReport | None:
         """Return the StageReport for the given stage name, or None."""
@@ -240,17 +257,7 @@ class PipelineReport:
 
 @dataclass(frozen=True)
 class AffectedProject:
-    """A project with a dependency edge to or from the renamed project."""
+    """A project whose dependency entries, imports or submodules may name the renamed project."""
 
     name: str
     path: Path
-
-
-@dataclass(frozen=True)
-class SubmoduleRef:
-    """A git-submodule edge involving the renamed project."""
-
-    host_name: str
-    host_path: Path
-    old_submodule_url: str
-    new_submodule_url: str
