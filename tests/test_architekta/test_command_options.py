@@ -18,6 +18,7 @@ architekta.rename.commands, architekta.env.commands
 from pathlib import Path
 from types import SimpleNamespace
 
+import click
 import pytest
 from typer.testing import CliRunner
 
@@ -111,7 +112,8 @@ def test_rename_rejects_the_former_option_names(former, rename_calls):
 
 
 def test_rename_help_lists_only_the_current_names():
-    help_text = runner.invoke(app, ["rename", "--help"]).stdout
+    # Under GitHub Actions, Typer styles its help, so the text is compared unstyled.
+    help_text = click.unstyle(runner.invoke(app, ["rename", "--help"]).stdout)
     assert "--root" in help_text and "--workspace-file" in help_text and "--yes" in help_text
     assert "--path" not in help_text
     assert "--workspace " not in help_text
