@@ -23,7 +23,16 @@ from typer.testing import CliRunner
 
 from architekta.cli import app
 
-runner = CliRunner(mix_stderr=False)
+
+def _runner() -> CliRunner:
+    """Return a runner that keeps the standard error apart, under Click 8.1 and later versions."""
+    try:
+        return CliRunner(mix_stderr=False)
+    except TypeError:  # since Click 8.2, the streams are always apart and the option is gone
+        return CliRunner()
+
+
+runner = _runner()
 
 
 # --- Fixtures -------------------------------------------------------------------------------------

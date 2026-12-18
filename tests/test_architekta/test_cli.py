@@ -47,9 +47,11 @@ def cli_groups():
 
 
 def test_cli_invocation():
-    """Test that the CLI can be invoked with no argument."""
+    """Test that the CLI displays its help when it is invoked with no argument."""
     result = runner.invoke(app)
-    assert result.exit_code == 0
+    # Click gives this help the status of a usage error since the version 8.2.
+    assert result.exit_code in {0, 2}
+    assert "Usage:" in result.output
 
 
 def test_cli_help():
