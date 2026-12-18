@@ -58,9 +58,13 @@ Structured diagnostic output for CLI commands.
 
 <a id="architekta.diagnostics.DiagnosticLevel"></a>
 
-### *class* architekta.diagnostics.DiagnosticLevel(value, names=<not given>, \*values, module=None, qualname=None, type=None, start=1, boundary=None)
+### *class* architekta.diagnostics.DiagnosticLevel(\*values)
 
 Bases: [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
+
+Outcome that a diagnostic line reports, whose value is the tag printed before the line.
+
+WARN and ERROR lines go to the standard error, the others to the standard output.
 
 <a id="architekta.diagnostics.DiagnosticLevel.OK"></a>
 
@@ -88,9 +92,13 @@ Bases: [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
 
 <a id="architekta.diagnostics.DiagnosticEntry"></a>
 
-### *class* architekta.diagnostics.DiagnosticEntry(level: 'DiagnosticLevel', context: 'str', message: 'str')
+### *class* architekta.diagnostics.DiagnosticEntry(level, context, message)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+One diagnostic line: its level, the object that it concerns, and its message.
+
+An empty context stands for a message that concerns the whole command.
 
 <a id="architekta.diagnostics.DiagnosticEntry.level"></a>
 
@@ -107,6 +115,11 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 <a id="architekta.diagnostics.emit"></a>
 
 ### architekta.diagnostics.emit(entry)
+
+Print a diagnostic line, on the standard error for a warning or an error.
+
+* **Parameters:**
+  **entry** ([*DiagnosticEntry*](#architekta.diagnostics.DiagnosticEntry)) – Line to print, as `[TAG] context: message`, without `context:` when it is empty.
 
 <a id="module-architekta.infrastructure"></a>
 
@@ -152,11 +165,15 @@ Structured subprocess result for infrastructure callers.
 
 #### *property* ok *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
 
+Whether the command exited with status 0.
+
 <a id="architekta.infrastructure.run_command"></a>
 
 ### architekta.infrastructure.run_command(args, \*, cwd=None)
 
 Run a subprocess command and preserve full diagnostics for the caller.
+
+A failure of the command raises no error: the caller reads the status in the result.
 
 <a id="architekta.infrastructure.list_tracked_files"></a>
 

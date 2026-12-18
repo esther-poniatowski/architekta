@@ -42,7 +42,7 @@ Domain models for the rename pipeline: value objects, reports, and type aliases.
 
 <a id="architekta.rename.models.Surface"></a>
 
-### *class* architekta.rename.models.Surface(value, names=<not given>, \*values, module=None, qualname=None, type=None, start=1, boundary=None)
+### *class* architekta.rename.models.Surface(\*values)
 
 Bases: [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
 

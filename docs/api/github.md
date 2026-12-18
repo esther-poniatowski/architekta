@@ -16,6 +16,11 @@ CLI commands for GitHub repository management.
 
 ### architekta.github.commands.sync_descriptions(projects=<typer.models.ArgumentInfo object>, dry_run=<typer.models.OptionInfo object>)
 
+Copy the first sentence of each README to the GitHub and pyproject.toml descriptions.
+
+* **Raises:**
+  **typer.Exit** – With status 1 when a target of a project fails, and with status 2 when no project is found.
+
 <a id="module-architekta.github.operations"></a>
 
 <a id="operations"></a>
@@ -28,25 +33,25 @@ Application-layer orchestration for GitHub synchronization.
 
 ### *class* architekta.github.operations.SyncTargetResult(project_name, target, current, desired, outcome, message, failed=False)
 
-Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Outcome for synchronizing one metadata target of one project.
 
 <a id="architekta.github.operations.SyncTargetResult.project_name"></a>
 
-#### project_name *: [str](https://docs.python.org/3/library/stdtypes.html#str)*
+#### project_name *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 <a id="architekta.github.operations.SyncTargetResult.target"></a>
 
-#### target *: [str](https://docs.python.org/3/library/stdtypes.html#str)*
+#### target *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 <a id="architekta.github.operations.SyncTargetResult.current"></a>
 
-#### current *: [str](https://docs.python.org/3/library/stdtypes.html#str) | [None](https://docs.python.org/3/library/constants.html#None)*
+#### current *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)*
 
 <a id="architekta.github.operations.SyncTargetResult.desired"></a>
 
-#### desired *: [str](https://docs.python.org/3/library/stdtypes.html#str) | [None](https://docs.python.org/3/library/constants.html#None)*
+#### desired *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)*
 
 <a id="architekta.github.operations.SyncTargetResult.outcome"></a>
 
@@ -54,51 +59,53 @@ Outcome for synchronizing one metadata target of one project.
 
 <a id="architekta.github.operations.SyncTargetResult.message"></a>
 
-#### message *: [str](https://docs.python.org/3/library/stdtypes.html#str)*
+#### message *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 <a id="architekta.github.operations.SyncTargetResult.failed"></a>
 
-#### failed *: [bool](https://docs.python.org/3/library/functions.html#bool)* *= False*
+#### failed *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= False*
 
 <a id="architekta.github.operations.SyncBatchResult"></a>
 
 ### *class* architekta.github.operations.SyncBatchResult(targets)
 
-Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Result of a batch metadata synchronization.
 
 <a id="architekta.github.operations.SyncBatchResult.targets"></a>
 
-#### targets *: [tuple](https://docs.python.org/3/library/stdtypes.html#tuple)[[SyncTargetResult](#architekta.github.operations.SyncTargetResult), ...]*
+#### targets *: [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[SyncTargetResult](#architekta.github.operations.SyncTargetResult), ...]*
 
 <a id="architekta.github.operations.SyncBatchResult.has_failures"></a>
 
-#### *property* has_failures *: [bool](https://docs.python.org/3/library/functions.html#bool)*
+#### *property* has_failures *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether the synchronization of at least one target failed.
 
 <a id="architekta.github.operations.TargetBinding"></a>
 
 ### *class* architekta.github.operations.TargetBinding(name, read_current, apply, missing_message=None)
 
-Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Read and write behavior for one sync target.
 
 <a id="architekta.github.operations.TargetBinding.name"></a>
 
-#### name *: [str](https://docs.python.org/3/library/stdtypes.html#str)*
+#### name *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 <a id="architekta.github.operations.TargetBinding.read_current"></a>
 
-#### read_current *: [Callable](https://docs.python.org/3/library/typing.html#typing.Callable)[[[Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path)], [str](https://docs.python.org/3/library/stdtypes.html#str) | [None](https://docs.python.org/3/library/constants.html#None)]*
+#### read_current *: [Callable](https://docs.python.org/3/library/typing.html#typing.Callable)[[[Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path)], [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)]*
 
 <a id="architekta.github.operations.TargetBinding.apply"></a>
 
-#### apply *: [Callable](https://docs.python.org/3/library/typing.html#typing.Callable)[[[Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path), [str](https://docs.python.org/3/library/stdtypes.html#str)], [None](https://docs.python.org/3/library/constants.html#None)]*
+#### apply *: [Callable](https://docs.python.org/3/library/typing.html#typing.Callable)[[[Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path), [str](https://docs.python.org/3/builtins/stdtypes.html#str)], [None](https://docs.python.org/3/builtins/constants.html#None)]*
 
 <a id="architekta.github.operations.TargetBinding.missing_message"></a>
 
-#### missing_message *: [str](https://docs.python.org/3/library/stdtypes.html#str) | [None](https://docs.python.org/3/library/constants.html#None)* *= None*
+#### missing_message *: [str](https://docs.python.org/3/builtins/stdtypes.html#str) | [None](https://docs.python.org/3/builtins/constants.html#None)* *= None*
 
 <a id="architekta.github.operations.discover_sibling_projects"></a>
 
@@ -176,7 +183,13 @@ Exception hierarchy for GitHub operations.
 
 ### *exception* architekta.github.exceptions.GitHubError(message, \*, diagnostics=None)
 
-Bases: [`Exception`](https://docs.python.org/3/library/exceptions.html#Exception)
+Bases: [`Exception`](https://docs.python.org/3/builtins/exceptions.html#Exception)
+
+Base of the errors that stop the synchronization of one target of a project.
+
+* **Parameters:**
+  * **message** ([*str*](https://docs.python.org/3/builtins/stdtypes.html#str)) – Description of the failure.
+  * **diagnostics** ([*CommandResult*](top-level.md#architekta.infrastructure.CommandResult) *,* *optional*) – Result of the command that failed, when the error comes from a command.
 
 <a id="architekta.github.exceptions.RemoteNotFound"></a>
 
@@ -184,11 +197,15 @@ Bases: [`Exception`](https://docs.python.org/3/library/exceptions.html#Exception
 
 Bases: [`GitHubError`](#architekta.github.exceptions.GitHubError)
 
+Raised when the remote origin of a project is absent or is not a GitHub URL.
+
 <a id="architekta.github.exceptions.DescriptionNotFound"></a>
 
 ### *exception* architekta.github.exceptions.DescriptionNotFound(message, \*, diagnostics=None)
 
 Bases: [`GitHubError`](#architekta.github.exceptions.GitHubError)
+
+Raised when a README or a pyproject.toml holds no description.
 
 <a id="architekta.github.exceptions.GhCliError"></a>
 
@@ -196,8 +213,12 @@ Bases: [`GitHubError`](#architekta.github.exceptions.GitHubError)
 
 Bases: [`GitHubError`](#architekta.github.exceptions.GitHubError)
 
+Raised when a command of the GitHub command line gh fails.
+
 <a id="architekta.github.exceptions.MetadataParseError"></a>
 
 ### *exception* architekta.github.exceptions.MetadataParseError(message, \*, diagnostics=None)
 
 Bases: [`GitHubError`](#architekta.github.exceptions.GitHubError)
+
+Raised when a pyproject.toml cannot be read, parsed or written.
