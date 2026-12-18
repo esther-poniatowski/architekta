@@ -7,22 +7,32 @@ if TYPE_CHECKING:
 
 
 class GitHubError(Exception):
+    """Base of the errors that stop the synchronization of one target of a project.
+
+    Parameters
+    ----------
+    message : str
+        Description of the failure.
+    diagnostics : CommandResult, optional
+        Result of the command that failed, when the error comes from a command.
+    """
+
     def __init__(self, message: str, *, diagnostics: "CommandResult | None" = None):
         super().__init__(message)
         self.diagnostics = diagnostics
 
 
 class RemoteNotFound(GitHubError):
-    pass
+    """Raised when the remote `origin` of a project is absent or is not a GitHub URL."""
 
 
 class DescriptionNotFound(GitHubError):
-    pass
+    """Raised when a README or a `pyproject.toml` holds no description."""
 
 
 class GhCliError(GitHubError):
-    pass
+    """Raised when a command of the GitHub command line `gh` fails."""
 
 
 class MetadataParseError(GitHubError):
-    pass
+    """Raised when a `pyproject.toml` cannot be read, parsed or written."""

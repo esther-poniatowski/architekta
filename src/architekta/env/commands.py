@@ -1,8 +1,8 @@
 """CLI commands for environment management.
 
 The project folder of ``install-editable`` is resolved from ``--root``, then from the environment
-variable ``ARCHITEKTA_ROOT``, then from the current folder. A path given on the command line, such as
-``--package-dir``, is read from the current folder.
+variable ``ARCHITEKTA_ROOT``, then from the current folder. A path given on the command line, such
+as ``--package-dir``, is read from the current folder.
 """
 
 import os
@@ -26,7 +26,10 @@ app = typer.Typer(name="env", help="Environment management commands for Architek
 @app.command(name="install-editable", help="Install packages in editable mode.")
 def install_editable(
     packages: List[str] = typer.Argument(None, help="Name(s) of the package(s) to install."),
-    all: bool = typer.Option(False, "--all", help="Install all packages in the src directory."),
+    # The public parameter name shadows the built-in function inside this command only.
+    all: bool = typer.Option(  # pylint: disable=redefined-builtin
+        False, "--all", help="Install all packages in the src directory."
+    ),
     package_dir: Optional[Path] = typer.Option(
         None,
         "--package-dir",
@@ -52,6 +55,15 @@ def install_editable(
         False, "--dry-run", help="Preview installation paths without modifying environment."
     ),
 ) -> None:
+    """Install packages in editable mode, by one ``.pth`` file each in the active environment.
+
+    Raises
+    ------
+    typer.Exit
+        With status 0 after the installation or its preview, and with status 2 when a package cannot
+        be resolved, when the target environment is not the active one or is the base one, or when
+        an existing ``.pth`` file differs and ``--force`` is absent.
+    """
     try:
         request = EditableInstallRequest(
             workspace_root=root,

@@ -54,7 +54,7 @@ class InstallResult:
 
 
 def plan_editable_install(request: EditableInstallRequest) -> InstallResult:
-    """Plan editable installs without performing I/O.
+    """Plan editable installs without writing any file.
 
     Raises
     ------

@@ -21,12 +21,18 @@ class CommandResult:
 
     @property
     def ok(self) -> bool:
+        """Whether the command exited with status 0."""
         return self.returncode == 0
 
 
 def run_command(args: list[str], *, cwd: Path | None = None) -> CommandResult:
-    """Run a subprocess command and preserve full diagnostics for the caller."""
-    result = subprocess.run(args, capture_output=True, text=True, cwd=str(cwd) if cwd else None)
+    """Run a subprocess command and preserve full diagnostics for the caller.
+
+    A failure of the command raises no error: the caller reads the status in the result.
+    """
+    result = subprocess.run(
+        args, capture_output=True, text=True, cwd=str(cwd) if cwd else None, check=False
+    )
     return CommandResult(
         args=tuple(args),
         returncode=result.returncode,

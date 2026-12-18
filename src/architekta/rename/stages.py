@@ -84,7 +84,14 @@ PYTHON_SUFFIXES = (".py", ".pyi")
 # ── Stage 1: Validate ─────────────────────────────────────────────────────────
 
 
-def plan_validate(ctx: RenameContext, accumulated: PipelineReport) -> StagePlan:
+# Each planner has the signature of `StageDescriptor.fn`, which hands it the reports of the earlier
+# stages. A planner that needs none of them suppresses `unused-argument` on that parameter.
+
+
+def plan_validate(
+    ctx: RenameContext,
+    accumulated: PipelineReport,  # pylint: disable=unused-argument  # see `StageDescriptor.fn`
+) -> StagePlan:
     """Check the preconditions of the paths before any stage is planned.
 
     Returns a StagePlan with an error if any precondition fails.
@@ -154,7 +161,10 @@ def find_dirty_targets(reports: Iterable[StageReport]) -> list[str]:
 # ── Stage 2: Filesystem ───────────────────────────────────────────────────────
 
 
-def plan_filesystem(ctx: RenameContext, accumulated: PipelineReport) -> StagePlan:
+def plan_filesystem(
+    ctx: RenameContext,
+    accumulated: PipelineReport,  # pylint: disable=unused-argument  # see `StageDescriptor.fn`
+) -> StagePlan:
     """Plan renaming the local project directory.
 
     A folder checked out as a submodule is moved by ``git mv`` in its superproject, which also
@@ -199,7 +209,10 @@ def plan_filesystem(ctx: RenameContext, accumulated: PipelineReport) -> StagePla
 # ── Stage 3: Git remote ───────────────────────────────────────────────────────
 
 
-def plan_git_remote(ctx: RenameContext, accumulated: PipelineReport) -> StagePlan:
+def plan_git_remote(
+    ctx: RenameContext,
+    accumulated: PipelineReport,  # pylint: disable=unused-argument  # see `StageDescriptor.fn`
+) -> StagePlan:
     """Plan renaming the GitHub repository and updating the local remote URL.
 
     The GitHub repository is the one of the ``origin`` remote of the folder. When it already
@@ -244,7 +257,10 @@ def plan_git_remote(ctx: RenameContext, accumulated: PipelineReport) -> StagePla
 # ── Stage 4: Workspaces ───────────────────────────────────────────────────────
 
 
-def plan_workspaces(ctx: RenameContext, accumulated: PipelineReport) -> StagePlan:
+def plan_workspaces(
+    ctx: RenameContext,
+    accumulated: PipelineReport,  # pylint: disable=unused-argument  # see `StageDescriptor.fn`
+) -> StagePlan:
     """Plan renaming the VS Code workspace file and the folder paths of every workspace file.
 
     The folder entries whose ``path`` names the renamed folder are rewritten in every
@@ -327,7 +343,10 @@ def plan_workspaces(ctx: RenameContext, accumulated: PipelineReport) -> StagePla
 # ── Stage 5: Conda environment ────────────────────────────────────────────────
 
 
-def plan_conda(ctx: RenameContext, accumulated: PipelineReport) -> StagePlan:
+def plan_conda(
+    ctx: RenameContext,
+    accumulated: PipelineReport,  # pylint: disable=unused-argument  # see `StageDescriptor.fn`
+) -> StagePlan:
     """Plan renaming the conda environment and the ``name`` of its environment file."""
     if not ctx.old_conda_env or not ctx.new_conda_env:
         report = StageReport(
@@ -383,7 +402,10 @@ def plan_conda(ctx: RenameContext, accumulated: PipelineReport) -> StagePlan:
 # ── Stage 6: Package ──────────────────────────────────────────────────────────
 
 
-def plan_package(ctx: RenameContext, accumulated: PipelineReport) -> StagePlan:
+def plan_package(
+    ctx: RenameContext,
+    accumulated: PipelineReport,  # pylint: disable=unused-argument  # see `StageDescriptor.fn`
+) -> StagePlan:
     """Plan renaming the distribution, the package folder and the imports of the project.
 
     The places are the ``[project].name`` and the entry points of ``pyproject.toml``, the folder
@@ -454,7 +476,10 @@ def plan_package(ctx: RenameContext, accumulated: PipelineReport) -> StagePlan:
 # ── Stage 7: Dependents ───────────────────────────────────────────────────────
 
 
-def plan_dependents(ctx: RenameContext, accumulated: PipelineReport) -> StagePlan:
+def plan_dependents(
+    ctx: RenameContext,
+    accumulated: PipelineReport,  # pylint: disable=unused-argument  # see `StageDescriptor.fn`
+) -> StagePlan:
     """Plan rewriting the dependency entries and the imports of the affected projects.
 
     A dependency entry names the renamed project by its distribution name, by the URL of its
@@ -530,7 +555,10 @@ def plan_dependents(ctx: RenameContext, accumulated: PipelineReport) -> StagePla
 # ── Stage 8: Submodules ───────────────────────────────────────────────────────
 
 
-def plan_submodules(ctx: RenameContext, accumulated: PipelineReport) -> StagePlan:
+def plan_submodules(
+    ctx: RenameContext,
+    accumulated: PipelineReport,  # pylint: disable=unused-argument  # see `StageDescriptor.fn`
+) -> StagePlan:
     """Plan rewriting the submodule URLs that name the GitHub remote of the project.
 
     The hosts are the affected projects and the superproject of the renamed folder. Each URL is

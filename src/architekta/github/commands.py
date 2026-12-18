@@ -21,10 +21,18 @@ app = typer.Typer(name="github", help="GitHub repository management commands.")
 def sync_descriptions(
     projects: Optional[List[Path]] = typer.Argument(
         None,
-        help="Paths to project directories. Defaults to sibling directories of the current project.",
+        help="Paths to project directories. Defaults to sibling directories of the current "
+        "project.",
     ),
     dry_run: bool = typer.Option(False, "--dry-run", help="Preview changes without applying them."),
 ) -> None:
+    """Copy the first sentence of each README to the GitHub and `pyproject.toml` descriptions.
+
+    Raises
+    ------
+    typer.Exit
+        With status 1 when a target of a project fails, and with status 2 when no project is found.
+    """
     if projects:
         dirs = [p.resolve() for p in projects]
     else:
@@ -36,7 +44,7 @@ def sync_descriptions(
 
     result = execute_sync_descriptions(dirs, dry_run=dry_run)
 
-    _OUTCOME_TO_LEVEL = {
+    outcome_to_level = {
         "ok": DiagnosticLevel.OK,
         "dry-run": DiagnosticLevel.DRY,
         "updated": DiagnosticLevel.SET,
@@ -55,7 +63,7 @@ def sync_descriptions(
             )
             continue
         context = f"{entry.project_name} [{entry.target}]"
-        level = _OUTCOME_TO_LEVEL.get(entry.outcome, DiagnosticLevel.SKIP)
+        level = outcome_to_level.get(entry.outcome, DiagnosticLevel.SKIP)
         emit(DiagnosticEntry(level, context, entry.message))
 
     if result.has_failures:

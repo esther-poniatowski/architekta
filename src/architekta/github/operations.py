@@ -36,6 +36,7 @@ class SyncBatchResult:
 
     @property
     def has_failures(self) -> bool:
+        """Whether the synchronization of at least one target failed."""
         return any(target.failed for target in self.targets)
 
 
@@ -45,7 +46,8 @@ class TargetBinding:
 
     name: str
     read_current: Callable[[Path], str | None]
-    apply: Callable[[Path, str], None]
+    # The name is public; it shadows no built-in function since Python 3.
+    apply: Callable[[Path, str], None]  # pylint: disable=disallowed-name
     missing_message: str | None = None
 
 
@@ -104,6 +106,26 @@ def _sync_target(
     *,
     dry_run: bool,
 ) -> SyncTargetResult:
+    """Align one target of a project with the description of its README.
+
+    Parameters
+    ----------
+    project_dir : Path
+        Folder of the project.
+    project_name : str
+        Name under which the result reports the project.
+    desired : str
+        Description read from the README.
+    binding : TargetBinding
+        Target, with the functions that read and write its description.
+    dry_run : bool
+        Whether to report the change without writing it.
+
+    Returns
+    -------
+    SyncTargetResult
+        Outcome of the target. A `GitHubError` is recorded there as a failure, never raised.
+    """
     try:
         current = binding.read_current(project_dir)
     except GitHubError as exc:
@@ -171,10 +193,12 @@ def _sync_target(
 
 
 def _read_github_description(project_dir: Path) -> str:
+    """Return the description of the GitHub repository that the remote of a project names."""
     slug = get_github_remote(project_dir)
     return get_current_description(slug.owner, slug.repo)
 
 
 def _write_github_description(project_dir: Path, description: str) -> None:
+    """Set the description of the GitHub repository that the remote of a project names."""
     slug = get_github_remote(project_dir)
     set_description(slug.owner, slug.repo, description)

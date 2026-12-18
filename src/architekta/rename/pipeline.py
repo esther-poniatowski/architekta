@@ -7,7 +7,6 @@ from typing import Callable
 from architekta.infrastructure import GithubSlug
 from architekta.rename.context import RenameContext, build_rename_context
 from architekta.rename.models import (
-    CommandOutcome,
     PipelineReport,
     StagePlan,
     StageReport,
@@ -196,7 +195,7 @@ def run_rename_pipeline(
     push: bool = False,
     skip_stages: set[str] | None = None,
     no_commit: bool = False,
-    verbose: bool = False,
+    verbose: bool = False,  # pylint: disable=unused-argument  # accepted for the callers' display
 ) -> PipelineReport:
     """Execute the full cross-surface project rename pipeline.
 

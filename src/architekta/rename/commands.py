@@ -23,8 +23,9 @@ import typer
 
 from architekta.diagnostics import DiagnosticEntry, DiagnosticLevel, emit
 from architekta.infrastructure import GithubSlug, parse_github_remote
-from architekta.rename.render import render_dry_run
+from architekta.rename.models import PipelineReport, StageReport
 from architekta.rename.pipeline import RenameError, run_rename_pipeline
+from architekta.rename.render import render_dry_run
 
 
 def rename(
@@ -158,8 +159,9 @@ def _confirm(
             DiagnosticEntry(
                 DiagnosticLevel.ERROR,
                 "",
-                "rename changes the files of the project and asks for a confirmation, but the standard "
-                "input is not a terminal; give --yes to confirm, or --dry-run to preview the plan.",
+                "rename changes the files of the project and asks for a confirmation, but the "
+                "standard input is not a terminal; give --yes to confirm, or --dry-run to preview "
+                "the plan.",
             )
         )
         raise typer.Exit(code=2)
@@ -174,12 +176,9 @@ def _confirm(
     )
 
 
-def _print_report(report: "object", *, verbose: bool) -> None:
-    from architekta.rename.models import PipelineReport, StageReport
-
-    assert isinstance(report, PipelineReport)
+def _print_report(report: PipelineReport, *, verbose: bool) -> None:
+    """Print one line per stage, with its counts, followed by its warnings and its details."""
     for stage in report.stages:
-        assert isinstance(stage, StageReport)
         if stage.skipped:
             emit(DiagnosticEntry(DiagnosticLevel.SKIP, stage.name, stage.skip_reason))
         elif stage.error:
@@ -204,11 +203,8 @@ def _print_report(report: "object", *, verbose: bool) -> None:
             _print_details(stage, verbose=verbose)
 
 
-def _print_details(stage: "object", *, verbose: bool) -> None:
+def _print_details(stage: StageReport, *, verbose: bool) -> None:
     """Print the free-text mentions of a stage, and its renames and edits when verbose."""
-    from architekta.rename.models import StageReport
-
-    assert isinstance(stage, StageReport)
     if verbose:
         for rename_op in stage.path_renames:
             typer.echo(f"       mv {rename_op.old} \u2192 {rename_op.new}", err=True)

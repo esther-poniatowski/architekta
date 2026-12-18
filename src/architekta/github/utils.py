@@ -46,6 +46,10 @@ def extract_readme_description(project_dir: Path) -> str:
 
 
 def _run_checked(args: list[str], error_cls: type[GitHubError], context: str) -> str:
+    """Return the standard output of a command, or raise `error_cls` when the command fails.
+
+    The message of the error opens on `context`, followed by the output of the command.
+    """
     result = run_command(args)
     if not result.ok:
         detail = result.stderr or result.stdout or "command failed"
