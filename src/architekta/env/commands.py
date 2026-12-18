@@ -13,9 +13,12 @@ import typer
 
 from architekta.diagnostics import DiagnosticEntry, DiagnosticLevel, emit
 from architekta.env.exceptions import EnvError
-from architekta.env.operations import EditableInstallRequest, execute_install_plans, plan_editable_install
+from architekta.env.operations import (
+    EditableInstallRequest,
+    execute_install_plans,
+    plan_editable_install,
+)
 from architekta.env.utils import get_site_packages
-
 
 app = typer.Typer(name="env", help="Environment management commands for Architekta.")
 
@@ -25,7 +28,10 @@ def install_editable(
     packages: List[str] = typer.Argument(None, help="Name(s) of the package(s) to install."),
     all: bool = typer.Option(False, "--all", help="Install all packages in the src directory."),
     package_dir: Optional[Path] = typer.Option(
-        None, "--package-dir", help="Path to a single package directory.", resolve_path=True,
+        None,
+        "--package-dir",
+        help="Path to a single package directory.",
+        resolve_path=True,
     ),
     root: Path = typer.Option(
         ".",
@@ -63,25 +69,35 @@ def install_editable(
 
         for plan in result.plans:
             if plan.skipped:
-                emit(DiagnosticEntry(
-                    DiagnosticLevel.ERROR, plan.package.name, plan.skip_reason,
-                ))
+                emit(
+                    DiagnosticEntry(
+                        DiagnosticLevel.ERROR,
+                        plan.package.name,
+                        plan.skip_reason,
+                    )
+                )
                 raise typer.Exit(code=2)
 
             if dry_run:
-                emit(DiagnosticEntry(
-                    DiagnosticLevel.DRY, plan.package.name,
-                    f"Would write to {plan.pth_file}:\n  " + "\n  ".join(plan.lines),
-                ))
+                emit(
+                    DiagnosticEntry(
+                        DiagnosticLevel.DRY,
+                        plan.package.name,
+                        f"Would write to {plan.pth_file}:\n  " + "\n  ".join(plan.lines),
+                    )
+                )
                 continue
 
         if not dry_run:
             execute_install_plans(result)
             for plan in result.plans:
-                emit(DiagnosticEntry(
-                    DiagnosticLevel.OK, plan.package.name,
-                    f"Installed in editable mode: {plan.pth_file}",
-                ))
+                emit(
+                    DiagnosticEntry(
+                        DiagnosticLevel.OK,
+                        plan.package.name,
+                        f"Installed in editable mode: {plan.pth_file}",
+                    )
+                )
 
         raise typer.Exit(code=0)
 

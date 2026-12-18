@@ -52,13 +52,19 @@ def rename(
         help="Former project name whose free-text mentions are also listed. Repeatable.",
     ),
     github_owner: Optional[str] = typer.Option(
-        None, "--github-owner", help="GitHub owner (auto-detected from git remote).",
+        None,
+        "--github-owner",
+        help="GitHub owner (auto-detected from git remote).",
     ),
     conda_env: Optional[str] = typer.Option(
-        None, "--conda-env", help="Current conda environment name.",
+        None,
+        "--conda-env",
+        help="Current conda environment name.",
     ),
     workspace_file: Optional[str] = typer.Option(
-        None, "--workspace-file", help="VS Code workspace filename.",
+        None,
+        "--workspace-file",
+        help="VS Code workspace filename.",
     ),
     dry_run: bool = typer.Option(
         False, "--dry-run", help="Show the full plan without applying any changes."
@@ -66,9 +72,7 @@ def rename(
     yes: bool = typer.Option(
         False, "--yes", help="Answer yes to the confirmation, for a run without a terminal."
     ),
-    push: bool = typer.Option(
-        False, "--push", help="Push commits in all affected repositories."
-    ),
+    push: bool = typer.Option(False, "--push", help="Push commits in all affected repositories."),
     skip: Optional[List[str]] = typer.Option(
         None,
         "--skip",
@@ -131,7 +135,12 @@ def _stdin_is_terminal() -> bool:
 
 
 def _confirm(
-    old_name: str, new_name: str, project_path: Path, affected_paths: tuple[Path, ...], *, yes: bool,
+    old_name: str,
+    new_name: str,
+    project_path: Path,
+    affected_paths: tuple[Path, ...],
+    *,
+    yes: bool,
 ) -> None:
     """Ask for the confirmation of a rename, or stop when no one can answer it.
 
@@ -145,11 +154,14 @@ def _confirm(
     if yes:
         return
     if not _stdin_is_terminal():
-        emit(DiagnosticEntry(
-            DiagnosticLevel.ERROR, "",
-            "rename changes the files of the project and asks for a confirmation, but the standard "
-            "input is not a terminal; give --yes to confirm, or --dry-run to preview the plan.",
-        ))
+        emit(
+            DiagnosticEntry(
+                DiagnosticLevel.ERROR,
+                "",
+                "rename changes the files of the project and asks for a confirmation, but the standard "
+                "input is not a terminal; give --yes to confirm, or --dry-run to preview the plan.",
+            )
+        )
         raise typer.Exit(code=2)
     scope = str(project_path)
     if affected_paths:

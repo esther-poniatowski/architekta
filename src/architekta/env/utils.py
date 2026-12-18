@@ -11,6 +11,7 @@ from architekta.env.exceptions import InvalidPackagePath
 @dataclass(frozen=True)
 class PackageSpec:
     """A resolved package with its name and path."""
+
     name: str
     path: Path
 
@@ -55,7 +56,9 @@ def resolve_package_paths(
         )
 
     if not package_names:
-        raise InvalidPackagePath("No packages specified. Provide a name, a --package-dir, or use --all.")
+        raise InvalidPackagePath(
+            "No packages specified. Provide a name, a --package-dir, or use --all."
+        )
 
     specs = []
     for name in package_names:

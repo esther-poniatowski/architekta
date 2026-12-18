@@ -17,7 +17,6 @@ from .env.commands import app as env_app
 from .github.commands import app as github_app
 from .rename.commands import rename
 
-
 # --- Main application instance --------------------------------------------------------------------
 
 app = typer.Typer(add_completion=False, no_args_is_help=True)

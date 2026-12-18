@@ -168,9 +168,7 @@ def _validate_stage_order() -> None:
         for dep in desc.depends_on:
             dep_index = name_to_index.get(dep)
             if dep_index is None:
-                raise RuntimeError(
-                    f"Stage {desc.name!r} depends on unknown stage {dep!r}"
-                )
+                raise RuntimeError(f"Stage {desc.name!r} depends on unknown stage {dep!r}")
             if dep_index >= i:
                 raise RuntimeError(
                     f"Stage {desc.name!r} (index {i}) depends on {dep!r} "

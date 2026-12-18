@@ -37,6 +37,7 @@ class EditableInstallRequest:
 @dataclass(frozen=True)
 class InstallPlan:
     """A single editable-install action to execute."""
+
     package: PackageSpec
     pth_file: Path
     lines: tuple[str, ...]
@@ -47,6 +48,7 @@ class InstallPlan:
 @dataclass(frozen=True)
 class InstallResult:
     """Result of planning an editable install."""
+
     plans: tuple[InstallPlan, ...]
     site_packages: Path
 
@@ -61,7 +63,9 @@ def plan_editable_install(request: EditableInstallRequest) -> InstallResult:
     InvalidPackagePath
         If a package path is invalid.
     """
-    if request.target_env is not None and not is_current_conda_env(request.target_env, request.active_env):
+    if request.target_env is not None and not is_current_conda_env(
+        request.target_env, request.active_env
+    ):
         raise CondaEnvNotFound(f"Conda environment '{request.target_env}' is not active.")
 
     if is_base_conda_env(request.conda_prefix):

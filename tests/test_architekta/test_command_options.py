@@ -14,6 +14,7 @@ See Also
 architekta.rename.commands, architekta.env.commands
     Tested modules.
 """
+
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -26,6 +27,7 @@ runner = CliRunner(mix_stderr=False)
 
 
 # --- Fixtures -------------------------------------------------------------------------------------
+
 
 @pytest.fixture
 def rename_calls(monkeypatch):
@@ -65,9 +67,21 @@ def _terminal(monkeypatch, is_terminal: bool) -> None:
 
 # --- rename: root and option names ----------------------------------------------------------------
 
+
 def test_rename_takes_the_project_from_root(tmp_path, rename_calls):
-    result = runner.invoke(app, ["rename", "-r", str(tmp_path),
-                                 "--workspace-file", "old.code-workspace", "--dry-run", "old", "new"])
+    result = runner.invoke(
+        app,
+        [
+            "rename",
+            "-r",
+            str(tmp_path),
+            "--workspace-file",
+            "old.code-workspace",
+            "--dry-run",
+            "old",
+            "new",
+        ],
+    )
     assert result.exit_code == 0, result.output + result.stderr
     assert rename_calls[0]["project_path"] == tmp_path.resolve()
     assert rename_calls[0]["workspace"] == "old.code-workspace"
@@ -96,9 +110,11 @@ def test_rename_help_lists_only_the_current_names():
 
 # --- rename: position of the options --------------------------------------------------------------
 
+
 def test_rename_reads_options_written_after_the_names(tmp_path, rename_calls):
-    result = runner.invoke(app, ["rename", "old", "new", "--dry-run", "--root", str(tmp_path),
-                                 "--alias", "older"])
+    result = runner.invoke(
+        app, ["rename", "old", "new", "--dry-run", "--root", str(tmp_path), "--alias", "older"]
+    )
     assert result.exit_code == 0, result.output + result.stderr
     assert rename_calls[0]["dry_run"] is True
     assert rename_calls[0]["project_path"] == tmp_path.resolve()
@@ -124,6 +140,7 @@ def test_rename_rejects_missing_names(rename_calls):
 
 
 # --- rename: confirmation -------------------------------------------------------------------------
+
 
 def test_rename_stops_without_a_terminal_and_without_yes(tmp_path, rename_calls, monkeypatch):
     _terminal(monkeypatch, False)
@@ -158,28 +175,42 @@ def test_rename_dry_run_needs_no_confirmation(tmp_path, rename_calls, monkeypatc
 
 # --- env install-editable: root and --package-dir -------------------------------------------------
 
+
 def test_install_editable_takes_the_project_from_root(tmp_path, install_requests):
-    result = runner.invoke(app, ["env", "install-editable", "--all", "-r", str(tmp_path),
-                                 "--dry-run"])
+    result = runner.invoke(
+        app, ["env", "install-editable", "--all", "-r", str(tmp_path), "--dry-run"]
+    )
     assert result.exit_code == 0, result.output + result.stderr
     assert install_requests[0].workspace_root == tmp_path.resolve()
 
 
-def test_install_editable_takes_the_project_from_the_environment(tmp_path, install_requests,
-                                                                 monkeypatch):
+def test_install_editable_takes_the_project_from_the_environment(
+    tmp_path, install_requests, monkeypatch
+):
     monkeypatch.setenv("ARCHITEKTA_ROOT", str(tmp_path))
     result = runner.invoke(app, ["env", "install-editable", "--all", "--dry-run"])
     assert result.exit_code == 0, result.output + result.stderr
     assert install_requests[0].workspace_root == tmp_path.resolve()
 
 
-def test_install_editable_reads_package_dir_from_the_current_folder(tmp_path, install_requests,
-                                                                    monkeypatch):
+def test_install_editable_reads_package_dir_from_the_current_folder(
+    tmp_path, install_requests, monkeypatch
+):
     project = tmp_path / "project"
     project.mkdir()
     monkeypatch.chdir(tmp_path)
-    result = runner.invoke(app, ["env", "install-editable", "--root", str(project),
-                                 "--package-dir", "libs/alpha", "--dry-run"])
+    result = runner.invoke(
+        app,
+        [
+            "env",
+            "install-editable",
+            "--root",
+            str(project),
+            "--package-dir",
+            "libs/alpha",
+            "--dry-run",
+        ],
+    )
     assert result.exit_code == 0, result.output + result.stderr
     assert install_requests[0].custom_path == tmp_path.resolve() / "libs" / "alpha"
 
@@ -207,8 +238,9 @@ def test_install_editable_refuses_a_different_pth_without_force(tmp_path, monkey
     assert str(pth) in refused.stderr
     assert pth.read_text() == "/elsewhere"
 
-    forced = runner.invoke(app, ["env", "install-editable", "alpha", "--root", str(project),
-                                 "--force"])
+    forced = runner.invoke(
+        app, ["env", "install-editable", "alpha", "--root", str(project), "--force"]
+    )
     assert forced.exit_code == 0, forced.output + forced.stderr
     assert pth.read_text() == str((project / "src" / "alpha").resolve())
 

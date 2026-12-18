@@ -65,9 +65,7 @@ def get_github_remote(project_dir: Path) -> GithubSlug:
     """
     slug = parse_github_remote(project_dir)
     if slug is None:
-        raise RemoteNotFound(
-            f"Cannot detect GitHub owner/repo from git remote in {project_dir}"
-        )
+        raise RemoteNotFound(f"Cannot detect GitHub owner/repo from git remote in {project_dir}")
     return slug
 
 

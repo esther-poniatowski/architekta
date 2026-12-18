@@ -9,7 +9,6 @@ from typing import Union
 
 from architekta.infrastructure import CommandResult, GithubSlug, run_command
 
-
 # ── Stage name constants ──────────────────────────────────────────────────────
 
 STAGE_VALIDATE = "validate"

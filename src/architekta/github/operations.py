@@ -144,7 +144,7 @@ def _sync_target(
             current=current,
             desired=desired,
             outcome="dry-run",
-            message=f"\"{current}\" -> \"{desired}\"",
+            message=f'"{current}" -> "{desired}"',
         )
 
     try:
@@ -166,7 +166,7 @@ def _sync_target(
         current=current,
         desired=desired,
         outcome="updated",
-        message=f"\"{desired}\"",
+        message=f'"{desired}"',
     )
 
 

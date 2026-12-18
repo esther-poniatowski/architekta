@@ -18,15 +18,17 @@ architekta.cli
 typer.testing.CliRunner
     Class for testing Typer applications.
 """
+
 import pytest
 import typer
 from typer.testing import CliRunner
 
-from architekta.cli import app # main app
+from architekta.cli import app  # main app
 
-runner = CliRunner() # Typer testing runner
+runner = CliRunner()  # Typer testing runner
 
 # --- Fixtures -------------------------------------------------------------------------------------
+
 
 @pytest.fixture
 def cli_groups():
@@ -40,12 +42,15 @@ def cli_groups():
     """
     return {"env", "github"}
 
+
 # --- Tests ----------------------------------------------------------------------------------------
+
 
 def test_cli_invocation():
     """Test that the CLI can be invoked with no argument."""
     result = runner.invoke(app)
     assert result.exit_code == 0
+
 
 def test_cli_help():
     """
@@ -58,16 +63,21 @@ def test_cli_help():
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
 
+
 def test_unknown_command():
     """Ensure unknown commands return an error message."""
     result = runner.invoke(app, ["unknown-command"])
     assert result.exit_code != 0
 
+
 def test_cli_groups_registered(cli_groups):
     """Ensure high-level command groups are attached to the main application."""
     registered_groups = {cmd.name for cmd in app.registered_groups if cmd.name}
     for group in cli_groups:
-        assert group in registered_groups, f"Command group '{group}' not registered in main app: {registered_groups}"
+        assert (
+            group in registered_groups
+        ), f"Command group '{group}' not registered in main app: {registered_groups}"
+
 
 def test_cli_groups_documented(cli_groups):
     """Ensure high-level command groups are documented in the help output."""

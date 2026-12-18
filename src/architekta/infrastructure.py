@@ -26,9 +26,7 @@ class CommandResult:
 
 def run_command(args: list[str], *, cwd: Path | None = None) -> CommandResult:
     """Run a subprocess command and preserve full diagnostics for the caller."""
-    result = subprocess.run(
-        args, capture_output=True, text=True, cwd=str(cwd) if cwd else None
-    )
+    result = subprocess.run(args, capture_output=True, text=True, cwd=str(cwd) if cwd else None)
     return CommandResult(
         args=tuple(args),
         returncode=result.returncode,
@@ -52,14 +50,9 @@ def list_tracked_files(repo_path: Path) -> list[Path]:
     if not result.ok:
         detail = result.stderr or result.stdout or "git ls-files failed"
         raise GitError(
-            f"Cannot list tracked files in {repo_path}: {detail} "
-            f"(exit {result.returncode})"
+            f"Cannot list tracked files in {repo_path}: {detail} " f"(exit {result.returncode})"
         )
-    return [
-        repo_path / f
-        for f in result.stdout.splitlines()
-        if f.strip()
-    ]
+    return [repo_path / f for f in result.stdout.splitlines() if f.strip()]
 
 
 def repository_root(path: Path) -> Path | None:
