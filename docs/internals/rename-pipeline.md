@@ -1,18 +1,12 @@
 # Design: Cross-Surface Project Rename Pipeline
 
-**Status**: Proposed; Architekta implements the stages of the pipeline that
-[Rename Pipeline](#rename-pipeline) describes. The stages `self-refs` and `cross-refs`, which replaced the
-old name by text in every tracked file, were replaced on 2026-12-07 by the stages `package`,
-`dependents` and `mentions`: Architekta edits the named places of a project name only, and
-`anagraphe repository rename` renames the pointers and the identifiers held by records and
-configurations. Architekta implements no registry of this note.
+**Status**: Proposed; Architekta implements the stages of the pipeline that [Rename Pipeline](#rename-pipeline) describes. The stages `self-refs` and `cross-refs`, which replaced the old name by text in every tracked file, were replaced on 2026-12-07 by the stages `package`, `dependents` and `mentions`: Architekta edits the named places of a project name only, and `anagraphe repository rename` renames the pointers and the identifiers held by records and configurations. Architekta implements no registry of this note.
 
 ---
 
 ## Problem Statement
 
-A project in this ecosystem exists simultaneously across multiple surfaces that each encode
-the project's name:
+A project in this ecosystem exists simultaneously across multiple surfaces that each encode the project's name:
 
 | Surface | Where the name appears | Example |
 |---------|------------------------|---------|
@@ -25,26 +19,15 @@ the project's name:
 | **Self-references** | Mentions within the project's own files | README, CLAUDE.md, docs, settings, comments |
 | **Cross-references** | Mentions in other projects | `dependencies.yml`, `.gitmodules`, `environment.yml` pip paths, `pyproject.toml` optional deps, agent instructions |
 
-Renaming a project requires propagating the new name consistently to every surface. The
-March 2026 rename of `RS-ctx-dep-net` to `geonexus` required 30+ file edits across
-8 repositories, a conda environment rename, submodule URL updates, and coordinated
-commits and pushes. The operation was manual, error-prone, and took a full interactive
-session.
+Renaming a project requires propagating the new name consistently to every surface. The March 2026 rename of `RS-ctx-dep-net` to `geonexus` required 30+ file edits across 8 repositories, a conda environment rename, submodule URL updates, and coordinated commits and pushes. The operation was manual, error-prone, and took a full interactive session.
 
 ### Root causes
 
-1. **No machine-readable project registry.** Project identity (name, path, dependencies,
-   integration mechanisms) is scattered across human-readable Markdown files
-   (`dev/projects.md`, `dev/dependencies.md`, `dev/names.md`).
-   These cannot be consumed by a rename pipeline.
+1. **No machine-readable project registry.** Project identity (name, path, dependencies, integration mechanisms) is scattered across human-readable Markdown files (`dev/projects.md`, `dev/dependencies.md`, `dev/names.md`). These cannot be consumed by a rename pipeline.
 
-2. **No canonical identity model.** There is no single declaration of "this project is
-   called X, lives at Y, has conda env Z, and appears in these workspaces." Each surface
-   encodes the name independently, with no shared schema.
+2. **No canonical identity model.** There is no single declaration of "this project is called X, lives at Y, has conda env Z, and appears in these workspaces." Each surface encodes the name independently, with no shared schema.
 
-3. **No propagation tool.** The ecosystem has tools for _within-project_ operations
-   (ktisma for LaTeX builds, eutaxis for governance, architekta for environment and
-   GitHub metadata) but no tool for _cross-project identity propagation_.
+3. **No propagation tool.** The ecosystem has tools for _within-project_ operations (ktisma for LaTeX builds, eutaxis for governance, architekta for environment and GitHub metadata) but no tool for _cross-project identity propagation_.
 
 ### Questions to address
 
@@ -56,8 +39,7 @@ session.
 
 ## Project Identity Model
 
-Each project in the ecosystem has an **identity record** — the minimal set of fields that
-a rename operation must inspect and potentially update.
+Each project in the ecosystem has an **identity record** — the minimal set of fields that a rename operation must inspect and potentially update.
 
 ```yaml
 # Proposed schema for a single project identity record.
@@ -74,8 +56,7 @@ aliases:                              # Former names (for auditing stale referen
 
 ### Dependency edges
 
-Each project may depend on or be depended upon by other projects. Each edge has an
-**integration mechanism** that determines which files encode the dependency:
+Each project may depend on or be depended upon by other projects. Each edge has an **integration mechanism** that determines which files encode the dependency:
 
 | Mechanism | Files that encode the project name |
 |-----------|------------------------------------|
@@ -94,29 +75,17 @@ mechanism: editable-pip
 
 ## Registry Design
 
-> **Note (2026).** The machine-readable project registry described below was intentionally
-> **not** implemented in architekta. Cross-project ecosystem concerns (project topology,
-> dependency edges, derived artifact generation) belong to stelion and scholia, which own
-> workspace management and reference material, respectively. The rename pipeline in
-> architekta therefore accepts project identity and affected projects via CLI flags
-> (``--root``, ``--affected-path``, ``--alias``, ``--github-owner``, ``--conda-env``,
-> ``--workspace-file``) rather than reading a registry. The sections that follow remain as
-> historical design context; the implemented pipeline is described under
-> **Rename Pipeline** with 9 stages (no registry stage).
+> **Note (2026).** The machine-readable project registry described below was intentionally **not** implemented in architekta. Cross-project ecosystem concerns (project topology, dependency edges, derived artifact generation) belong to stelion and scholia, which own workspace management and reference material, respectively. The rename pipeline in architekta therefore accepts project identity and affected projects via CLI flags (``--root``, ``--affected-path``, ``--alias``, ``--github-owner``, ``--conda-env``, ``--workspace-file``) rather than reading a registry. The sections that follow remain as historical design context; the implemented pipeline is described under **Rename Pipeline** with 9 stages (no registry stage).
 
 ### Requirements
 
-1. **Single source of truth.** One file declares all project identities and dependency
-   edges. Per-project Markdown files become derived artifacts, generated from the
-   registry rather than maintained by hand.
+1. **Single source of truth.** One file declares all project identities and dependency edges. Per-project Markdown files become derived artifacts, generated from the registry rather than maintained by hand.
 
 2. **Machine-readable.** TOML or YAML, parseable without custom logic.
 
-3. **Auditable.** The registry records former names (`aliases`) so that a post-rename
-   audit can grep for stale references across the entire workspace tree.
+3. **Auditable.** The registry records former names (`aliases`) so that a post-rename audit can grep for stale references across the entire workspace tree.
 
-4. **Extensible.** New surfaces (e.g., Docker image tags, CI workflow references) can be
-   added as optional fields without breaking existing records.
+4. **Extensible.** New surfaces (e.g., Docker image tags, CI workflow references) can be added as optional fields without breaking existing records.
 
 ### Proposed location and format
 
@@ -124,8 +93,7 @@ mechanism: editable-pip
 projects/dev/registry.toml
 ```
 
-TOML is chosen over YAML for consistency with `pyproject.toml` and `.ktisma.toml`,
-which are already established in the ecosystem.
+TOML is chosen over YAML for consistency with `pyproject.toml` and `.ktisma.toml`, which are already established in the ecosystem.
 
 ### Proposed schema
 
@@ -247,8 +215,7 @@ The following files currently maintained by hand become _generated_ from the reg
 | `dev/projects.md` | Project inventory | `architekta registry render --projects` |
 | `dev/dependencies.yml` (by-dependency view) | Single-project dependent list | `stelion workspace sync` (auto-detected from `extra_scan_dirs`) |
 
-This eliminates the consistency burden: after a rename, regenerating these files
-from the updated registry produces correct output everywhere.
+This eliminates the consistency burden: after a rename, regenerating these files from the updated registry produces correct output everywhere.
 
 ---
 
@@ -256,18 +223,14 @@ from the updated registry produces correct output everywhere.
 
 ### Overview
 
-The pipeline consists of ten ordered stages. Each stage edits the named places of the project
-name, and only those; the stage `mentions` lists every other occurrence of the old name.
+The pipeline consists of ten ordered stages. Each stage edits the named places of the project name, and only those; the stage `mentions` lists every other occurrence of the old name.
 
 ```
 validate -> filesystem -> git-remote -> workspaces -> conda
          -> package -> dependents -> submodules -> mentions -> commit
 ```
 
-The pipeline names the renamed project by its folder: its GitHub repository is read from the
-`origin` remote of the folder, and its distribution from the `pyproject.toml` of the folder. The
-pipeline reads no value that `anagraphe repository rename` changes, such as the identifier of the
-repository, so the two commands run in either order.
+The pipeline names the renamed project by its folder: its GitHub repository is read from the `origin` remote of the folder, and its distribution from the `pyproject.toml` of the folder. The pipeline reads no value that `anagraphe repository rename` changes, such as the identifier of the repository, so the two commands run in either order.
 
 ### Stage details
 
@@ -282,11 +245,9 @@ repository, so the two commands run in either order.
 - The target GitHub repository name is available (`gh api`).
 - The target conda environment name is not already in use (`conda env list`).
 - All dependent and dependency projects are reachable on the filesystem.
-- The paths that the stages change hold no uncommitted change. An uncommitted change elsewhere, such
-  as an edit by another command, is kept and stays out of the commits.
+- The paths that the stages change hold no uncommitted change. An uncommitted change elsewhere, such as an edit by another command, is kept and stays out of the commits.
 
-**Output.** A `RenamePlan` object listing every file, path, and surface that will be
-modified. This plan is the input to all subsequent stages and to the `--dry-run` report.
+**Output.** A `RenamePlan` object listing every file, path, and surface that will be modified. This plan is the input to all subsequent stages and to the `--dry-run` report.
 
 #### Stage 2 — Filesystem
 
@@ -294,13 +255,11 @@ modified. This plan is the input to all subsequent stages and to the `--dry-run`
 
 **Actions:**
 - `mv <root>/<old_path> <root>/<new_path>`
-- For a folder checked out as a submodule: `git mv <old_path> <new_path>` in its superproject,
-  which also updates the `path` of `.gitmodules`.
+- For a folder checked out as a submodule: `git mv <old_path> <new_path>` in its superproject, which also updates the `path` of `.gitmodules`.
 
 **Constraints:**
 - Must run before stages 3–8, which need the directory to exist at its new path.
-- If the project is an Obsidian vault, the vault name is derived from the directory name
-  and updates automatically.
+- If the project is an Obsidian vault, the vault name is derived from the directory name and updates automatically.
 
 #### Stage 3 — Git remote
 
@@ -320,8 +279,7 @@ modified. This plan is the input to all subsequent stages and to the `--dry-run`
 
 **Actions:**
 - Rename the project's own `.code-workspace` file given by `--workspace-file`.
-- In every `.code-workspace` file under the parent folder of the project, rewrite the
-  `folders[].path` entries that name the renamed folder. A `folders[].name` entry is a mention.
+- In every `.code-workspace` file under the parent folder of the project, rewrite the `folders[].path` entries that name the renamed folder. A `folders[].name` entry is a mention.
 
 #### Stage 5 — Conda environment
 
@@ -346,17 +304,14 @@ modified. This plan is the input to all subsequent stages and to the `--dry-run`
 
 **Constraints:**
 - Runs only when the distribution name is the old name or an alias.
-- Each value is edited in place, and the file is parsed again; a value that also stands at another
-  place leaves the file unchanged, with a warning.
+- Each value is edited in place, and the file is parsed again; a value that also stands at another place leaves the file unchanged, with a warning.
 
 #### Stage 7 — Dependents
 
 **Purpose.** Rewrite the dependency entries and the imports of the affected projects.
 
 **Actions:**
-- In each tracked `pyproject.toml` and conda environment file of an affected project, rewrite the
-  entries that name the renamed project by its distribution name, by the URL of its GitHub remote,
-  or by a local path through its folder.
+- In each tracked `pyproject.toml` and conda environment file of an affected project, rewrite the entries that name the renamed project by its distribution name, by the URL of its GitHub remote, or by a local path through its folder.
 - Rewrite the absolute import statements of the tracked Python sources.
 
 #### Stage 8 — Submodules
@@ -364,8 +319,7 @@ modified. This plan is the input to all subsequent stages and to the `--dry-run`
 **Purpose.** Rewrite the submodule URLs that name the old remote.
 
 **Actions:**
-- In each affected project and in the superproject of the renamed folder,
-  `git config -f .gitmodules submodule.<name>.url <new_url>`.
+- In each affected project and in the superproject of the renamed folder, `git config -f .gitmodules submodule.<name>.url <new_url>`.
 - `git submodule sync`
 
 #### Stage 9 — Mentions
@@ -373,13 +327,10 @@ modified. This plan is the input to all subsequent stages and to the `--dry-run`
 **Purpose.** List the free-text mentions of the old name, which no stage replaces.
 
 **Actions:**
-- In each tracked text file of the project and of the affected projects, list each line holding
-  the old name, its folder, its remote, its distribution, its package or an alias, once the earlier
-  stages have edited it.
+- In each tracked text file of the project and of the affected projects, list each line holding the old name, its folder, its remote, its distribution, its package or an alias, once the earlier stages have edited it.
 
 **Constraints:**
-- The pointers and the identifiers held by records and configurations appear among the mentions.
-  `anagraphe repository rename` renames them, before or after this pipeline.
+- The pointers and the identifiers held by records and configurations appear among the mentions. `anagraphe repository rename` renames them, before or after this pipeline.
 
 #### Stage 10 — Commit
 
@@ -428,10 +379,7 @@ architekta rename <old_name> <new_name> [OPTIONS]
 
 ### Auxiliary commands
 
-Registry-related auxiliary commands (validate, render, audit) are **not** part of
-architekta. Those responsibilities belong to stelion (workspace management) and
-scholia (reference material). Post-rename auditing of stale references across the
-ecosystem is performed via those tools.
+Registry-related auxiliary commands (validate, render, audit) are **not** part of architekta. Those responsibilities belong to stelion (workspace management) and scholia (reference material). Post-rename auditing of stale references across the ecosystem is performed via those tools.
 
 ---
 
@@ -439,8 +387,7 @@ ecosystem is performed via those tools.
 
 ### Dry-run
 
-`--dry-run` executes Stage 1 (Validate) in full and produces a human-readable report of
-every planned mutation:
+`--dry-run` executes Stage 1 (Validate) in full and produces a human-readable report of every planned mutation:
 
 ```
 Rename: RS-ctx-dep-net → geonexus
@@ -468,27 +415,19 @@ Commits (one per changed repository):
 
 ### Pre-mutation validation
 
-Stage 1 must pass entirely before any mutation begins. If any check fails, the pipeline
-aborts with a diagnostic message. No partial state is created.
+Stage 1 must pass entirely before any mutation begins. If any check fails, the pipeline aborts with a diagnostic message. No partial state is created.
 
 ### Uncommitted changes
 
-The paths that the stages change must hold no uncommitted change before the pipeline writes any
-file. The check ensures that the commits of Stage 10 contain only the edits of the rename. An
-uncommitted change elsewhere, such as an edit by `anagraphe repository rename`, is kept.
+The paths that the stages change must hold no uncommitted change before the pipeline writes any file. The check ensures that the commits of Stage 10 contain only the edits of the rename. An uncommitted change elsewhere, such as an edit by `anagraphe repository rename`, is kept.
 
 ### Staged file tracking
 
-Each stage reports the paths that it changes. Stage 10 commits exactly these paths, by name, so
-that no other change of the repository is committed.
+Each stage reports the paths that it changes. Stage 10 commits exactly these paths, by name, so that no other change of the repository is committed.
 
 ### Post-rename audit
 
-Post-rename auditing for stale references is performed externally via stelion and
-scholia. Architekta's rename pipeline reports all file edits it made through the
-`PipelineReport`, which callers can inspect to verify completeness. Any residual
-matches (e.g., in binary files, git history, or external systems) are flagged by
-the external audit tooling.
+Post-rename auditing for stale references is performed externally via stelion and scholia. Architekta's rename pipeline reports all file edits it made through the `PipelineReport`, which callers can inspect to verify completeness. Any residual matches (e.g., in binary files, git history, or external systems) are flagged by the external audit tooling.
 
 ---
 
@@ -511,17 +450,12 @@ src/architekta/
 └── ...
 ```
 
-Cross-project identity concerns (project registry, dependency topology, derived
-artifact generation) are **not** implemented here. Those belong to stelion
-(workspace management) and scholia (reference material). Architekta's rename
-command accepts project identity via CLI flags instead of reading a registry.
+Cross-project identity concerns (project registry, dependency topology, derived artifact generation) are **not** implemented here. Those belong to stelion (workspace management) and scholia (reference material). Architekta's rename command accepts project identity via CLI flags instead of reading a registry.
 
 ### Dependencies on existing architekta modules
 
-- **`github/`**: The `gh` CLI wrapper for repository renaming (Stage 3) and description
-  sync extend the existing `github` module.
-- **`env/`**: The conda rename logic (Stage 5) extends the existing environment management
-  module.
+- **`github/`**: The `gh` CLI wrapper for repository renaming (Stage 3) and description sync extend the existing `github` module.
+- **`env/`**: The conda rename logic (Stage 5) extends the existing environment management module.
 
 ### External tool requirements
 
@@ -535,20 +469,14 @@ command accepts project identity via CLI flags instead of reading a registry.
 
 The topological order of stages is load-bearing:
 
-- **Filesystem (2) before everything else**: All subsequent stages `cd` into or reference
-  the new path.
-- **Filesystem (2) before Submodules (8)**: `git mv` changes the `path` of `.gitmodules`
-  first, and the URL is then set in the current file.
+- **Filesystem (2) before everything else**: All subsequent stages `cd` into or reference the new path.
+- **Filesystem (2) before Submodules (8)**: `git mv` changes the `path` of `.gitmodules` first, and the URL is then set in the current file.
 - **Mentions (9) after every editing stage**: the edited lines are read in their new form.
-- **Commit (10) last**: every stage edits its files before the commit. Nested repositories
-  commit before the repository that records their commit.
+- **Commit (10) last**: every stage edits its files before the commit. Nested repositories commit before the repository that records their commit.
 
 ### Named places
 
-Each named place is edited where its format locates it, never by replacing text across a file:
-a quoted TOML value, a YAML list item, an import statement located by the Python parser, a
-`path` value of a workspace file, a `.gitmodules` URL set by `git config`. A structured file is
-parsed again after the edit, and an edit that changes another value leaves the file unchanged.
+Each named place is edited where its format locates it, never by replacing text across a file: a quoted TOML value, a YAML list item, an import statement located by the Python parser, a `path` value of a workspace file, a `.gitmodules` URL set by `git config`. A structured file is parsed again after the edit, and an edit that changes another value leaves the file unchanged.
 
 ---
 
@@ -556,31 +484,22 @@ parsed again after the edit, and an edit that changes another value leaves the f
 
 ### Migration path
 
-The current human-maintained files in `dev/` contain the same information the registry
-needs, but in Markdown. The migration path:
+The current human-maintained files in `dev/` contain the same information the registry needs, but in Markdown. The migration path:
 
-1. **Create `registry.toml`** by extracting data from `dev/projects.md`,
-   `dev/dependencies.md`, and `dev/names.md`.
+1. **Create `registry.toml`** by extracting data from `dev/projects.md`, `dev/dependencies.md`, and `dev/names.md`.
 2. **Validate** the registry against the actual filesystem and GitHub state.
-3. **Regenerate** `dependencies.yml` and `projects.yml`
-   from the registry, diff against the originals, and verify equivalence.
-4. **Switch maintenance** to the registry as the source of truth. The Markdown files
-   become generated artifacts.
+3. **Regenerate** `dependencies.yml` and `projects.yml` from the registry, diff against the originals, and verify equivalence.
+4. **Switch maintenance** to the registry as the source of truth. The Markdown files become generated artifacts.
 
 ### Relationship to eutaxis
 
-Eutaxis manages _within-project governance_ (agent instructions, note templates, audit
-protocols). The registry manages _cross-project identity and topology_. These are
-complementary: eutaxis consumes project identity from the registry to generate
-project-specific governance files.
+Eutaxis manages _within-project governance_ (agent instructions, note templates, audit protocols). The registry manages _cross-project identity and topology_. These are complementary: eutaxis consumes project identity from the registry to generate project-specific governance files.
 
 ---
 
 ## See Also
 
-- [ADR 2: CLI Commands](../adr/2-cli-commands.md) — architekta command structure, where
-  `rename` and `registry` commands integrate
+- [ADR 2: CLI Commands](../adr/2-cli-commands.md) — architekta command structure, where `rename` and `registry` commands integrate
 - `dev/dependencies.md` — current human-maintained dependency graph (to be generated)
 - `dev/projects.md` — current human-maintained project inventory (to be generated)
-- `dev/integration-policy.md` — governance for integration mechanisms (informs the
-  `mechanism` field in dependency edges)
+- `dev/integration-policy.md` — governance for integration mechanisms (informs the `mechanism` field in dependency edges)

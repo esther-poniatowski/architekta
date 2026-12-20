@@ -2,8 +2,7 @@
 
 ## Invocation
 
-Architekta registers two entry points: `architekta` and the short alias `arkt`.
-Both invoke the same CLI application.
+Architekta registers two entry points: `architekta` and the short alias `arkt`. Both invoke the same CLI application.
 
 ```sh
 architekta [COMMAND] [OPTIONS]
@@ -34,9 +33,7 @@ architekta info
 
 ### Installing Packages in Editable Mode
 
-`env install-editable` creates `.pth` files in the active conda
-environment's `site-packages` directory, adding package source directories to
-the Python import path without building wheels or source distributions.
+`env install-editable` creates `.pth` files in the active conda environment's `site-packages` directory, adding package source directories to the Python import path without building wheels or source distributions.
 
 Install all packages found under `src/`:
 
@@ -50,8 +47,7 @@ Install a single package by name (resolved relative to `src/`):
 architekta env install-editable my_package
 ```
 
-Install the packages of another project, named by `--root` or by the environment variable
-`ARCHITEKTA_ROOT`:
+Install the packages of another project, named by `--root` or by the environment variable `ARCHITEKTA_ROOT`:
 
 ```sh
 architekta env install-editable --all --root ~/projects/my-project
@@ -89,9 +85,7 @@ architekta env install-editable my_package --include-tests
 
 ### Synchronizing GitHub Descriptions
 
-`github sync-descriptions` extracts the first prose sentence from
-each project's `README.md` and propagates the description to two targets: the
-GitHub repository description and the `description` field in `pyproject.toml`.
+`github sync-descriptions` extracts the first prose sentence from each project's `README.md` and propagates the description to two targets: the GitHub repository description and the `description` field in `pyproject.toml`.
 
 Synchronize all sibling project directories:
 
@@ -113,20 +107,11 @@ architekta github sync-descriptions ./project-a ./project-b
 
 ### Renaming a Project
 
-`rename` changes the named places of a project name: the folder, the GitHub remote, the VS Code
-workspaces, the conda environment, the distribution name, the package folder, the imports, the
-dependency entries of the affected projects and the submodule URLs. All stages plan before
-executing, and `--dry-run` previews the full plan without applying any mutation.
+`rename` changes the named places of a project name: the folder, the GitHub remote, the VS Code workspaces, the conda environment, the distribution name, the package folder, the imports, the dependency entries of the affected projects and the submodule URLs. All stages plan before executing, and `--dry-run` previews the full plan without applying any mutation.
 
-Every other occurrence of the old name is a free-text mention, such as a title in a README, a
-comment or a string naming a module. The command lists each mention with its file and its line,
-and replaces none of them.
+Every other occurrence of the old name is a free-text mention, such as a title in a README, a comment or a string naming a module. The command lists each mention with its file and its line, and replaces none of them.
 
-The pointers and the identifiers held by records and configurations, such as logical targets and
-the keys of a resolution context, are renamed by `anagraphe repository rename`. That command of
-Anagraphe and `architekta rename` are independent: each names the renamed repository by its
-folder, so either runs first. Architekta commits its own edits, one commit per repository, and
-leaves the uncommitted edits of the other command out of its commits.
+The pointers and the identifiers held by records and configurations, such as logical targets and the keys of a resolution context, are renamed by `anagraphe repository rename`. That command of Anagraphe and `architekta rename` are independent: each names the renamed repository by its folder, so either runs first. Architekta commits its own edits, one commit per repository, and leaves the uncommitted edits of the other command out of its commits.
 
 Preview a rename:
 
@@ -140,16 +125,13 @@ Execute the rename from a specific project directory:
 architekta rename old-name new-name --root /path/to/project
 ```
 
-A rename changes the files of the project, so the command asks for a confirmation on a terminal.
-`--yes` answers it, for example in a script; without a terminal and without `--yes`, the command
-stops with status 2:
+A rename changes the files of the project, so the command asks for a confirmation on a terminal. `--yes` answers it, for example in a script; without a terminal and without `--yes`, the command stops with status 2:
 
 ```sh
 architekta rename old-name new-name --yes
 ```
 
-Rewrite the dependency entries, the imports and the submodule URLs of the projects that depend on
-the renamed project:
+Rewrite the dependency entries, the imports and the submodule URLs of the projects that depend on the renamed project:
 
 ```sh
 architekta rename old-name new-name \

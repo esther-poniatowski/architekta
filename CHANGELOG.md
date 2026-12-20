@@ -2,63 +2,39 @@
 
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/),
-and this project adheres to [Semantic Versioning](https://semver.org/).
+The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
 ### Fixed
 
-- `-v`/`--version` prints the version without a command. The option was not eager, so the command
-  line stopped with "Missing command" and status 2.
+- `-v`/`--version` prints the version without a command. The option was not eager, so the command line stopped with "Missing command" and status 2.
 
 ### Changed
 
-- **Breaking**: `architekta rename` edits the named places of the project name only, and lists
-  every other mention of the old name without replacing it. The stages `self-refs` and
-  `cross-refs`, which replaced the old name by text in every tracked file, are removed. The
-  pointers and the identifiers held by records and configurations, such as logical targets and the
-  keys of a resolution context, are renamed by `anagraphe repository rename`, a separate command
-  that may run before or after the rename of Architekta.
+- **Breaking**: `architekta rename` edits the named places of the project name only, and lists every other mention of the old name without replacing it. The stages `self-refs` and `cross-refs`, which replaced the old name by text in every tracked file, are removed. The pointers and the identifiers held by records and configurations, such as logical targets and the keys of a resolution context, are renamed by `anagraphe repository rename`, a separate command that may run before or after the rename of Architekta.
 - `architekta rename` gains three stages:
-  - `package` renames the distribution name, the entry points, the package folder and the import
-    statements of the renamed project;
-  - `dependents` rewrites the dependency entries and the import statements of the affected
-    projects;
-  - `mentions` lists the free-text mentions of the old name, its folder, its remote, its
-    distribution, its package and its aliases.
-- `architekta rename` reads the GitHub repository from the `origin` remote of the renamed folder,
-  where it formerly assumed the old name; the stage `git-remote` is skipped when the remote already
-  bears the new name, and `--skip git-remote` skips it on request.
-- `architekta rename` moves a folder checked out as a submodule with `git mv` in its superproject,
-  and edits only the `url` of a `.gitmodules` entry naming the old remote.
-- `architekta rename` refuses only uncommitted changes of the paths that it changes, and commits
-  those paths by name, once per repository. An uncommitted change elsewhere, such as an edit by
-  `anagraphe repository rename`, stays out of its commits.
-- `architekta rename --alias` names a former name whose mentions are listed; it no longer replaces
-  that name.
+  - `package` renames the distribution name, the entry points, the package folder and the import statements of the renamed project;
+  - `dependents` rewrites the dependency entries and the import statements of the affected projects;
+  - `mentions` lists the free-text mentions of the old name, its folder, its remote, its distribution, its package and its aliases.
+- `architekta rename` reads the GitHub repository from the `origin` remote of the renamed folder, where it formerly assumed the old name; the stage `git-remote` is skipped when the remote already bears the new name, and `--skip git-remote` skips it on request.
+- `architekta rename` moves a folder checked out as a submodule with `git mv` in its superproject, and edits only the `url` of a `.gitmodules` entry naming the old remote.
+- `architekta rename` refuses only uncommitted changes of the paths that it changes, and commits those paths by name, once per repository. An uncommitted change elsewhere, such as an edit by `anagraphe repository rename`, stays out of its commits.
+- `architekta rename --alias` names a former name whose mentions are listed; it no longer replaces that name.
 
 - The options of the command line follow the names shared by the tools of the workspace:
   - `architekta rename --path` becomes `--root`;
   - `architekta rename --workspace` becomes `--workspace-file`;
   - `architekta env install-editable --path` becomes `--package-dir`.
 
-- `architekta rename` and `architekta env install-editable` take their project from `-r`/`--root`,
-  else from the environment variable `ARCHITEKTA_ROOT`, else from the current folder.
-- `architekta rename` is a plain command: its options may follow the two names, and an unknown
-  trailing token is a usage error (status 2), where the command group printed its help and exited
-  with status 0 without renaming anything.
-- `architekta rename` asks for a confirmation on a terminal; `--yes` answers it, and without a
-  terminal and without `--yes` the command stops with status 2. `--dry-run` asks nothing.
-- `architekta env install-editable` reads `--package-dir` from the current folder, stops with
-  status 2 (formerly 3) on an existing `.pth` file that differs, and leaves an identical one in place
-  without `--force`.
+- `architekta rename` and `architekta env install-editable` take their project from `-r`/`--root`, else from the environment variable `ARCHITEKTA_ROOT`, else from the current folder.
+- `architekta rename` is a plain command: its options may follow the two names, and an unknown trailing token is a usage error (status 2), where the command group printed its help and exited with status 0 without renaming anything.
+- `architekta rename` asks for a confirmation on a terminal; `--yes` answers it, and without a terminal and without `--yes` the command stops with status 2. `--dry-run` asks nothing.
+- `architekta env install-editable` reads `--package-dir` from the current folder, stops with status 2 (formerly 3) on an existing `.pth` file that differs, and leaves an identical one in place without `--force`.
 - `architekta github sync-descriptions` exits with status 2 (formerly 1) when it finds no project.
 
 ### Removed
 
-- **Breaking**: the module `architekta.rename.patterns`, which replaced the old name by text; the
-  model `SubmoduleRef`; the surfaces `self-refs` and `cross-refs`.
+- **Breaking**: the module `architekta.rename.patterns`, which replaced the old name by text; the model `SubmoduleRef`; the surfaces `self-refs` and `cross-refs`.
 
-- The former names `rename --path`, `rename --workspace` and `env install-editable --path`, and the
-  module `architekta.renamed_options` that resolved them. The former names are rejected.
+- The former names `rename --path`, `rename --workspace` and `env install-editable --path`, and the module `architekta.renamed_options` that resolved them. The former names are rejected.

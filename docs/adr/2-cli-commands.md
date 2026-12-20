@@ -11,8 +11,7 @@ Decide what commands should be available to fulfill the target functionalities o
 **Questions to be addressed**:
 
 1. What commands should be available to users?
-2. Should the application be run with its full name (`architekta`) or a shorter alias (`arkt`)? Is
-   it possible to provide both options?
+2. Should the application be run with its full name (`architekta`) or a shorter alias (`arkt`)? Is it possible to provide both options?
 3. How should the commands be structured and named?
 
 ---
@@ -21,13 +20,10 @@ Decide what commands should be available to fulfill the target functionalities o
 
 - Implement each subcommand as a separate function using the `typer` library.
 - Provide a central entry point in `cli.py`, but organize commands in modular files.
-- If possible, allow running the application both with its full name (`architekta`) or a shorter
-  alias (`arkt`).
-- Offer a `--help` option for each command to display usage information (if not already provided by
-  `typer`).
+- If possible, allow running the application both with its full name (`architekta`) or a shorter alias (`arkt`).
+- Offer a `--help` option for each command to display usage information (if not already provided by `typer`).
 - Implement a `-v` or `--verbose` flag to provide detailed output during command execution.
-- Dry run: Add a `--dry-run` option for commands that make changes, allowing users to see what would
-  happen without actually making changes.
+- Dry run: Add a `--dry-run` option for commands that make changes, allowing users to see what would happen without actually making changes.
 
 
 ## Commands by functionality
@@ -67,8 +63,7 @@ architekta update [env | config | deps | docs | version]
 
 **Initialize a new project with a standardized structure:**
 
-- To be run within an existing directory named after the project. This constraint allows the command
-  to work within an existing repository cloned from a GitHub repository.
+- To be run within an existing directory named after the project. This constraint allows the command to work within an existing repository cloned from a GitHub repository.
 - Create the central configuration file: `arkt.conf`.
 - Create  `config` directory with `dependencies/`: `runtime.yml`, `development.yml`
 
@@ -93,8 +88,7 @@ architekta init
     - `conf.py`
     - `index.rst`
     - `changelog.rst`
-    - subdirectories: `api/`, `release_notes/`, `adr/` (Architecture Decision Records (ADR)) +
-      respective template files
+    - subdirectories: `api/`, `release_notes/`, `adr/` (Architecture Decision Records (ADR)) + respective template files
     - `_templates/` + template files for documentation
     - `_static/` (empty)
   - In `build/`: `html/` subdirectory for the generated documentation
@@ -116,8 +110,7 @@ architekta setup structure
 
 - Initialize a new Git repository (if not present).
 - Display useful repository information: user name, email, remote URLs.
-- Add a template `.gitignore` file (which takes into account the specified tools in the central
-  configuration file).
+- Add a template `.gitignore` file (which takes into account the specified tools in the central configuration file).
 - Configure the commit message template.
 
 ```sh
@@ -147,12 +140,9 @@ architekta setup repo
 
 **Initialize a Conda environment from the configuration file:**
 
-- Generate the `environment.yml` file combining essential development tools
-  (`dependencies/development`) and project's specific dependencies (`dependencies/runtime`).
+- Generate the `environment.yml` file combining essential development tools (`dependencies/development`) and project's specific dependencies (`dependencies/runtime`).
 - Create the Conda environment from the `environment.yml` file.
-- Register in "editable" mode the project packages (in the Python search path or the conda
-  environment, via a `.pth` file in `site-package`), and executable scripts (in the conda
-  environment `bin`, via a symlink).
+- Register in "editable" mode the project packages (in the Python search path or the conda environment, via a `.pth` file in `site-package`), and executable scripts (in the conda environment `bin`, via a symlink).
 
 ```sh
 architekta setup env
@@ -309,24 +299,9 @@ Commands structure :
 - `ci`            -> `actions` module ?
 
 
-architekta --help                # General help
-architekta setup project         # Project initialization
-architekta setup structure       # Create directories & config files
-architekta setup env             # Create Conda environment
-architekta setup deps            # Manage dependencies
-architekta inspect env           # Check Conda environment state
-architekta inspect config        # Check project configuration
-architekta update env            # Apply environment fixes
-architekta update deps           # Apply dependency updates
-architekta test run              # Run Pytest
-architekta docs build            # Generate documentation
+architekta --help                # General help architekta setup project         # Project initialization architekta setup structure       # Create directories & config files architekta setup env             # Create Conda environment architekta setup deps            # Manage dependencies architekta inspect env           # Check Conda environment state architekta inspect config        # Check project configuration architekta update env            # Apply environment fixes architekta update deps           # Apply dependency updates architekta test run              # Run Pytest architekta docs build            # Generate documentation
 
-architekta version increment     # Increment version number
-architekta version tag           # Create Git tag
-architekta version release       # Create GitHub release
-architekta dist prepare          # Prepare for distribution
-architekta dist build            # Build package
-architekta ci run                # Run CI/CD pipeline
+architekta version increment     # Increment version number architekta version tag           # Create Git tag architekta version release       # Create GitHub release architekta dist prepare          # Prepare for distribution architekta dist build            # Build package architekta ci run                # Run CI/CD pipeline
 
 
 - `init`          -> `core` module

@@ -6,9 +6,7 @@
 
 ## Problem Statement
 
-Several existing tools address aspects of Python project environment management. Before investing in
-architekta as a custom solution, it is important to evaluate whether an existing tool could fulfill
-the same requirements.
+Several existing tools address aspects of Python project environment management. Before investing in architekta as a custom solution, it is important to evaluate whether an existing tool could fulfill the same requirements.
 
 **Questions to be addressed**:
 1. Which existing tools could serve as alternatives to architekta for Python project environment management?

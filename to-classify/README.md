@@ -57,8 +57,7 @@ Replace `"/path/to/mtcdb"` and `"path/to/conda/site-packages"` by the actual pat
 
 > [!IMPORTANT]
 > To contribute effectively, please conform to those guidelines and use the provided templates.  
-> To suggest improvements, use **issues**.
-> To actively implement improvements, **commit** in the local version and **push** changes to the remote branches. 
+> To suggest improvements, use **issues**. To actively implement improvements, **commit** in the local version and **push** changes to the remote branches.
 
 ### Submitting Issues
 

@@ -1,7 +1,6 @@
 # MODEL AUDIT REPORT — architekta
 
-**Audit date:** 2026-03-31
-**Auditor posture:** The code's abstractions are presumed arbitrary until shown to correspond to the problem domain.
+**Audit date:** 2026-03-31 **Auditor posture:** The code's abstractions are presumed arbitrary until shown to correspond to the problem domain.
 
 ---
 

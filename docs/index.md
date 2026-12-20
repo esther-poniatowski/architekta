@@ -1,7 +1,6 @@
 # architekta
 
-Automates common Python development tasks through a unified CLI: environment
-management, metadata synchronization, and cross-surface project renaming.
+Automates common Python development tasks through a unified CLI: environment management, metadata synchronization, and cross-surface project renaming.
 
 ## User Guide
 
