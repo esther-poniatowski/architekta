@@ -32,8 +32,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - `architekta rename` asks for a confirmation on a terminal; `--yes` answers it, and without a terminal and without `--yes` the command stops with status 2. `--dry-run` asks nothing.
 - `architekta env install-editable` reads `--package-dir` from the current folder, stops with status 2 (formerly 3) on an existing `.pth` file that differs, and leaves an identical one in place without `--force`.
 - `architekta github sync-descriptions` exits with status 2 (formerly 1) when it finds no project.
+- The subpackages `architekta.layout` and `architekta.components` are created empty, each with an extra of the same name. A test enforces three import boundaries:
+  - neither subpackage imports the command groups `rename`, `env` and `github`;
+  - only `layout` imports `anagraphe-read`;
+  - `components` imports from `layout` only its declaration model.
 
 ### Removed
+
+- The dependencies `grayskull`, `requests`, `packaging` and `rich`, which no module of the package imports.
 
 - **Breaking**: the module `architekta.rename.patterns`, which replaced the old name by text; the model `SubmoduleRef`; the surfaces `self-refs` and `cross-refs`.
 

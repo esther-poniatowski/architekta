@@ -35,17 +35,17 @@ urls = {homepage = "https://github.com/esther-poniatowski/architekta"}
 requires-python = ">=3.12"
 
 dependencies = [
-    "grayskull",         # Recipe generation from PyPI to Conda
-    "requests",          # HTTP requests for API interactions
-    "packaging",         # Version parsing, comparison, normalization
     "pyyaml",            # YAML configuration parsing
     "tomlkit",           # Round-trip TOML parsing and writing
     "typer",             # CLI interface
-    "rich",              # Improved CLI output formatting
 ]
 
 [project.optional-dependencies]
 mamba = []               # Mamba support (e.g. "libmambapy", not available on PyPI)
+# Each check subpackage declares the libraries that only its code imports. An extra gains an
+# entry in the same change as the first module that imports the library.
+layout = []              # architekta.layout: the check of a tree against a declared layout
+components = []          # architekta.components: the check of the components of a repository
 
 # --- Package Source Code --------------------------------------------------------------------------
 
