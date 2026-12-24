@@ -1,0 +1,51 @@
+# Default layout of a project repository, shipped by Architekta: the practices recommended for
+# every project, which a layout extends by `extends: project` and completes with its own entries.
+# It names no tool and no consumer.
+_schema: architekta:layout@1
+
+tree:
+  root:
+    # entry point, licence, citation and history
+    - {name: README.md, required: true, holds: "the first page that a reader of the repository opens"}
+    - {name: LICENSE, holds: "the licence of the repository"}
+    - {name: CITATION.cff, holds: "how to cite the repository"}
+    - {name: CHANGELOG.md, holds: "the significant changes of the repository"}
+    - {name: CONTRIBUTING.md, holds: "the conventions that a contribution follows"}
+    - {name: TODO.md, holds: "the open tasks"}
+    - {name: AGENTS.md, holds: "the instructions that coding agents follow"}
+    # files that a tool reads at the root of the repository
+    - {name: pyproject.toml, holds: "the metadata of the package and the settings of its tools"}
+    - {name: environment.yml, holds: "the specification of the conda environment"}
+    - {name: conda-lock.yml, holds: "the exact packages of the conda environment"}
+    - {name: conftest.py, holds: "the fixtures and settings of pytest for the tests and the doctests"}
+    - {name: "*.code-workspace", holds: "the workspace of the editor"}
+    # settings of Git, of the Git host and of the editor
+    - {name: .gitignore, holds: "the patterns of the files that Git does not track"}
+    - {name: .gitattributes, holds: "the attributes that Git applies to matching paths"}
+    - {name: .gitmodules, holds: "the declaration of each submodule"}
+    - {name: .gitmessage, holds: "the form of a commit message"}
+    - {name: .github, folder: true, holds: "the automation and the settings of the Git host"}
+    - {name: .githooks, folder: true, holds: "the scripts that Git runs at its events"}
+    - {name: .vscode, folder: true, holds: "the settings of the editor for this repository"}
+    # folders of the work itself
+    - {name: src, folder: true, holds: "the source code of the package"}
+    - {name: tests, folder: true, holds: "the test suite"}
+    - {name: docs, folder: true, holds: "the documentation for users and maintainers"}
+    - {name: notebooks, folder: true, holds: "the notebooks, by topic"}
+    - {name: config, folder: true, holds: "the settings read by the code and the configuration of the tools"}
+    - {name: results, folder: true, holds: "the outputs of the code that the repository keeps under version control"}
+    - {name: resources, folder: true, holds: "the external documents that the work consults"}
+    - {name: vendor, folder: true, holds: "the code authored outside the repository"}
+    - {name: archive, folder: true, holds: "the files kept for reference after they leave use"}
+    - {name: data, folder: true, holds: "the data of the project, which Git ignores"}
+  placements:
+    - id: code
+      gloss: code sits under src/ and tests/
+      suffixes: [.py, .pyx, .r, .R, .c, .h, .cpp, .sh, .jl, .m]
+      allowed: [src/**, tests/**, vendor/**, archive/**, conftest.py, docs/conf.py, docs/_src/conf.py, docs/source/conf.py]
+    - id: notebooks
+      gloss: notebooks sit under notebooks/
+      suffixes: [.ipynb]
+      allowed: [notebooks/**, vendor/**, archive/**]
+  untracked: [data/**, config/local/**]
+  max_file_mib: 100

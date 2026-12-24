@@ -35,5 +35,8 @@ htmlcov/
 ## Documentation Build
 docs/_build/
 
+## Schema Closure
+.kleisis/
+
 ## Claude Code skill-generated backups
 .claude/*.bak.*

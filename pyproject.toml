@@ -44,7 +44,12 @@ dependencies = [
 mamba = []               # Mamba support (e.g. "libmambapy", not available on PyPI)
 # Each check subpackage declares the libraries that only its code imports. An extra gains an
 # entry in the same change as the first module that imports the library.
-layout = []              # architekta.layout: the check of a tree against a declared layout
+# architekta.layout checks a layout against its schema, and reads the metadata, the links and the
+# exclusions of a repository through the read package of Anagraphe.
+layout = [
+    "jsonschema>=4.18",
+    "anagraphe-read>=0.13,<1",
+]
 components = []          # architekta.components: the check of the components of a repository
 # The tests check the findings logs with the profile interface of Elenchos, installed without its
 # extra `validate`.
@@ -59,6 +64,13 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+# The schema of a layout and the default layouts are read from the installed package.
+[tool.setuptools.package-data]
+architekta = [
+    "schemas/*.json",
+    "layouts/*.yml",
+]
 
 # --- CLI Entry Points -----------------------------------------------------------------------------
 

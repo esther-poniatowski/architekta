@@ -25,7 +25,8 @@ Spell-checking dictionaries are stored under `config/dictionaries/`:
 
 | Variable            | Description                                                        | Default | Required |
 | ------------------- | ------------------------------------------------------------------ | ------- | -------- |
-| `ARCHITEKTA_ROOT`   | Project folder of `rename` and `env install-editable` when `--root` is absent | Current folder | No |
+| `ARCHITEKTA_ROOT`   | Project folder of `rename`, `env install-editable` and `layout check` when `--root` is absent | Current folder | No |
+| `ARCHITEKTA_ANAGRAPHE_CONFIG` | Configuration of Anagraphe read by `layout check` when `--anagraphe-config` is absent | None | No |
 | `CONDA_DEFAULT_ENV` | Active conda environment name (read by `env install-editable`)     | None    | No       |
 | `CONDA_PREFIX`      | Active conda environment path (read by `env install-editable`)     | None    | No       |
 

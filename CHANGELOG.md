@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 - The module `architekta.findings` holds the rule and finding models shared by the checks, and writes their findings log in the profile of Elenchos or as text lines. A log refuses a finding whose rule its check does not declare.
 - The extra `test` installs Elenchos, whose profile interface the tests apply to the findings log.
+- `architekta layout check` checks a repository against a layout of format `architekta:layout@1`, which its consumer declares. The command needs the extra `layout`. Architekta ships the layout `project` and the schema `layout.v1.schema.json`. The check is ported from `stelion layout check`, and keeps its rules, options and exit statuses.
+- The schema registry `specs/schema-registry.yml` exports the format `architekta:layout@1` through Kleisis.
 
 ### Fixed
 

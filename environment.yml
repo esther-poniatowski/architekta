@@ -8,6 +8,7 @@ dependencies:
   - pyyaml                 # YAML file handling
   - types-pyyaml           # type stubs for Pyyaml
   - tomlkit                # round-trip TOML parsing and writing
+  - jsonschema             # validation of a layout (extra layout)
   # Development tools
   - black==26.10.1         # code formatting
   - mypy==2.4.1            # static type checking
@@ -36,4 +37,9 @@ dependencies:
       - hodegos @ git+https://github.com/esther-poniatowski/hodegos.git@8b79ceea43169478ec1210c5670616b0de665b86
       # The tests check the findings logs with the profile interface of Elenchos.
       - elenchos @ git+https://github.com/esther-poniatowski/elenchos.git@9e81478b1fd96c83812f6294d03da310578b5127
+      # The extra layout reads the files through the read package of Anagraphe, which
+      # requires Kleisis and Merismos; Kleisis also checks the exported schemas.
+      - merismos @ git+https://github.com/esther-poniatowski/merismos.git@79371e1b1f74665f393c781eb3529532d2040576
+      - kleisis @ git+https://github.com/esther-poniatowski/kleisis.git@769d14f146874e049dccf3295ff2218595812175
+      - anagraphe-read @ https://github.com/esther-poniatowski/anagraphe/releases/download/v0.23.1/anagraphe_read-0.19.1-py3-none-any.whl#sha256=b500c2a423346b4febc23fb2054ceb0154cdbf29e137ed7d5575d9ac4673061f
 variables:

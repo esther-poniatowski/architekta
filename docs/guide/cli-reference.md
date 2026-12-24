@@ -178,3 +178,11 @@ Options may be written before, between or after the two names. An unknown option
 - Requires the GitHub CLI (`gh`) for stage 3 (git-remote).
 - Requires `conda` for stage 5 (conda).
 - The paths that the stages change must hold no uncommitted change. Other uncommitted changes are kept, and stay out of the commits.
+
+## Command: `layout check`
+
+**Description**: Check a repository against the layout of its consumer. The [layout guide](layout.md) states the format of the layout, the rules, the options and the exit statuses.
+
+**Dependencies**:
+
+- Requires the extra `layout`: `pip install "architekta[layout]"`.

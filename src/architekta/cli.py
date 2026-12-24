@@ -6,7 +6,8 @@ installed as a script. Top-level commands:
 - ``info`` — Display diagnostic information.
 
 Subcommand groups are mounted on the root application from sibling packages:
-``env`` (environment management) and ``github`` (repository management). The command
+``env`` (environment management), ``github`` (repository management) and ``layout`` (the check
+of a repository against its layout). The command
 ``rename`` (cross-surface project rename pipeline) is a plain command, so that its options
 may follow its positional names.
 """
@@ -15,6 +16,7 @@ import typer
 from . import info, __version__
 from .env.commands import app as env_app
 from .github.commands import app as github_app
+from .layout.commands import app as layout_app
 from .rename.commands import rename
 
 # --- Main application instance --------------------------------------------------------------------
@@ -60,6 +62,10 @@ app.add_typer(env_app, name="env")
 # --- Commands for GitHub Repository Management ----------------------------------------------------
 
 app.add_typer(github_app, name="github")
+
+# --- Commands for the Layout of a Repository ------------------------------------------------------
+
+app.add_typer(layout_app, name="layout")
 
 # --- Cross-surface Project Rename -----------------------------------------------------------------
 

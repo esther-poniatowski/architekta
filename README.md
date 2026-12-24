@@ -58,6 +58,10 @@ Each of these tasks — editable installs, metadata synchronization, cross-surfa
   - Rewrite the dependency entries and imports of the projects given by `--affected-path`.
   - Preview the full plan with `--dry-run` before applying any mutation.
 
+### Repository layout
+
+- [x] Check a repository against a layout that its consumer declares, and write the findings as text or as a findings log in the profile of Elenchos.
+
 ### Configuration
 
 - [ ] Centralize modular configuration files in a `config/` directory and synchronize overlapping settings across tools.
@@ -101,6 +105,7 @@ print(info())
 | [Usage](docs/guide/usage.md) | Workflows and detailed examples |
 | [CLI Reference](docs/guide/cli-reference.md) | Full command reference and options |
 | [Configuration](docs/guide/configuration.md) | Configuration files and environment variables |
+| [Repository Layout](docs/guide/layout.md) | Layout format, rules and the command `layout check` |
 
 ---
 
