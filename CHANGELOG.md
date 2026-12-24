@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+### Added
+
+- The module `architekta.findings` holds the rule and finding models shared by the checks, and writes their findings log in the profile of Elenchos or as text lines. A log refuses a finding whose rule its check does not declare.
+- The extra `test` installs Elenchos, whose profile interface the tests apply to the findings log.
+
 ### Fixed
 
 - `-v`/`--version` prints the version without a command. The option was not eager, so the command line stopped with "Missing command" and status 2.
