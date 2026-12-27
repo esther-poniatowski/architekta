@@ -186,3 +186,11 @@ Options may be written before, between or after the two names. An unknown option
 **Dependencies**:
 
 - Requires the extra `layout`: `pip install "architekta[layout]"`.
+
+## Command: `components check`
+
+**Description**: Check the submodules, the copied components and the nested Git worktrees of a repository against a component policy. The [components guide](components.md) states the formats of the policy and of the registry, the rules, the options and the exit statuses.
+
+**Dependencies**:
+
+- Requires the extra `components`: `pip install "architekta[components]"`.

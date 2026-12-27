@@ -9,6 +9,7 @@ Automates common Python development tasks through a unified CLI: environment man
 - [CLI Reference](guide/cli-reference.md)
 - [Configuration](guide/configuration.md)
 - [Repository Layout](guide/layout.md)
+- [Repository Components](guide/components.md)
 
 ## Architecture Decisions
 

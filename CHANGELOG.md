@@ -11,7 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - The module `architekta.findings` holds the rule and finding models shared by the checks, and writes their findings log in the profile of Elenchos or as text lines. A log refuses a finding whose rule its check does not declare.
 - The extra `test` installs Elenchos, whose profile interface the tests apply to the findings log.
 - `architekta layout check` checks a repository against a layout of format `architekta:layout@1`, which its consumer declares. The command needs the extra `layout`. Architekta ships the layout `project` and the schema `layout.v1.schema.json`. The check is ported from `stelion layout check`, and keeps its rules, options and exit statuses.
-- The schema registry `specs/schema-registry.yml` exports the format `architekta:layout@1` through Kleisis.
+- `architekta components check` checks the submodules, the copied components and the nested Git worktrees of a repository against a policy of format `architekta:component-policy@1`. The registry of each kind to which the policy gives the key `registry` takes the format `architekta:components@1`. The command needs the extra `components`. Architekta ships the schemas of both formats and the base schema of the registry.
+- The schema registry `specs/schema-registry.yml` exports the formats `architekta:layout@1`, `architekta:component-policy@1` and `architekta:components@1` through Kleisis.
+- The configuration of Kleisis declares Anagraphe as a dependency at v0.23.1, read for its registry alone: Anagraphe owns the keyword `x-path`, which marks the path fields of the schemas of components.
 
 ### Fixed
 
@@ -19,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Changed
 
+- Setuptools 77.0.3 or later builds Architekta: setuptools 76.1 refuses the SPDX string of `project.license`, and 77.0.3 accepts it. The environment file installs a release that builds it.
 - **Breaking**: `architekta rename` edits the named places of the project name only, and lists every other mention of the old name without replacing it. The stages `self-refs` and `cross-refs`, which replaced the old name by text in every tracked file, are removed. The pointers and the identifiers held by records and configurations, such as logical targets and the keys of a resolution context, are renamed by `anagraphe repository rename`, a separate command that may run before or after the rename of Architekta.
 - `architekta rename` gains three stages:
   - `package` renames the distribution name, the entry points, the package folder and the import statements of the renamed project;

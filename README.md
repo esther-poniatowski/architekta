@@ -62,6 +62,10 @@ Each of these tasks — editable installs, metadata synchronization, cross-surfa
 
 - [x] Check a repository against a layout that its consumer declares, and write the findings as text or as a findings log in the profile of Elenchos.
 
+### Repository components
+
+- [x] Check the submodules, copied components and nested Git worktrees of a repository against a component policy, and write the findings as text or as a findings log in the profile of Elenchos.
+
 ### Configuration
 
 - [ ] Centralize modular configuration files in a `config/` directory and synchronize overlapping settings across tools.
@@ -106,6 +110,7 @@ print(info())
 | [CLI Reference](docs/guide/cli-reference.md) | Full command reference and options |
 | [Configuration](docs/guide/configuration.md) | Configuration files and environment variables |
 | [Repository Layout](docs/guide/layout.md) | Layout format, rules and the command `layout check` |
+| [Repository Components](docs/guide/components.md) | Policy and registry formats, rules and the command `components check` |
 
 ---
 
