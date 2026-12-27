@@ -530,6 +530,17 @@ def test_a_report_from_a_folder_outside_the_root_is_refused(
     assert "--report-from settings does not hold the root" in result.output
 
 
+def test_a_missing_root_stops_the_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A root that is not a folder stops the check with status 2, instead of a traceback."""
+    composed(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    result = run_check("--layout", "held.layout.yml", "--root", "absent")
+    assert result.exit_code == 2, result.output
+    assert "is not a folder" in result.output
+
+
 @pytest.mark.parametrize("through_variable", [False, True], ids=["option", "variable"])
 def test_a_relative_configuration_is_read_from_the_current_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, through_variable: bool

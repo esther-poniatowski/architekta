@@ -59,7 +59,8 @@ def check(
 
     The exit status is 0 when no finding is reported, 1 when one is, and 2 when the check cannot
     run: a missing extra `layout`, an unreadable or invalid layout, a missing or invalid
-    configuration of Anagraphe, or a folder of the report that does not hold the root.
+    configuration of Anagraphe, a root that is not a folder, or a folder of the report that does
+    not hold the root.
     """
     check_format(output_format)
     try:

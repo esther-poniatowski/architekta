@@ -88,6 +88,13 @@ The option `--report-from` names a folder that holds the root, and the report th
 
 The environment variable `ARCHITEKTA_ANAGRAPHE_CONFIG` names the configuration of Anagraphe when the option `--anagraphe-config` is absent.
 
-The exit status is 0 without finding, 1 with findings, and 2 when the check cannot run on an unreadable or invalid layout, on a missing or invalid configuration of Anagraphe, or on a folder of `--report-from` that does not hold the root. With `--format sarif`, the log then holds a failed run that states why.
+The exit status is 0 without finding, 1 with findings, and 2 when the check cannot run. The check cannot run on:
+
+- an unreadable or invalid layout;
+- a missing or invalid configuration of Anagraphe;
+- a root that is not a folder;
+- a folder of `--report-from` that does not hold the root.
+
+With `--format sarif`, the log of a check that cannot run holds a failed run that states the cause.
 
 The command needs the extra `layout`, which installs the read package of Anagraphe and `jsonschema`: `pip install "architekta[layout]"`.

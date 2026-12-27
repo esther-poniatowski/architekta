@@ -95,9 +95,13 @@ def locate_root(root: Path, report_from: Optional[Path]) -> tuple[Path, PurePosi
     Raises
     ------
     ValueError
-        If the folder of the report does not hold the root.
+        If the root is not a folder, or if the folder of the report does not hold the root.
     """
     root = root.resolve()
+    # A missing root holds no file: a check of its Git files passes with no finding, and a check
+    # of its folder files fails on the first read.
+    if not root.is_dir():
+        raise ValueError(f"the root {root} is not a folder")
     base = report_from.resolve() if report_from else root
     if not root.is_relative_to(base):
         raise ValueError(f"--report-from {report_from} does not hold the root {root}")

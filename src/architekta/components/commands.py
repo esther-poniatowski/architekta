@@ -96,9 +96,6 @@ def _run_check(
     # pylint: enable=import-outside-toplevel
     try:
         root, prefix = locate_root(root, report_from)
-        # Git lists no file in a missing folder, so its check would pass with no finding.
-        if not root.is_dir():
-            raise ValueError(f"the root {root} is not a folder")
         findings = relocate(
             check_components(load_policy(policy), root),
             prefix,
