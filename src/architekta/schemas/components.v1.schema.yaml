@@ -1,0 +1,11 @@
+# Contract of a registry of components, the format architekta:components@1.
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://github.com/esther-poniatowski/architekta/specs/schemas/components.v1.schema.yaml
+title: architekta:components@1
+type: object
+required: [_schema]
+properties:
+  _schema: {const: 'architekta:components@1'}
+allOf:
+  - $ref: https://github.com/esther-poniatowski/architekta/specs/schemas/components.v1.base.schema.yaml
+unevaluatedProperties: false

@@ -7,3 +7,17 @@ paths:
 
 exports:
   - architekta:layout@1
+  - architekta:components@1
+  - architekta:component-policy@1
+
+dependencies:
+  # Anagraphe owns the keyword x-path, which marks the path fields of a registry and of a policy of
+  # components; Architekta reads the declaration from its registry and selects no contract.
+  - id: anagraphe
+    source:
+      kind: git
+      repository: https://github.com/esther-poniatowski/anagraphe.git
+      commit: 0634aadf439785a6109f8f845906ce0fedf3e335
+      archive_roots:
+        - specs/schema-registry.yml
+    registry: specs/schema-registry.yml

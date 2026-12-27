@@ -5,7 +5,8 @@
 # --- Build System Requirements --------------------------------------------------------------------
 
 [build-system]
-requires = ["setuptools>=61", "wheel"]
+# Setuptools 77.0.3 builds the SPDX string of project.license, which 76.1 refuses.
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 
@@ -50,7 +51,10 @@ layout = [
     "jsonschema>=4.18",
     "anagraphe-read>=0.13,<1",
 ]
-components = []          # architekta.components: the check of the components of a repository
+# architekta.components checks a policy and a registry against their schemas.
+components = [
+    "jsonschema>=4.18",
+]
 # The tests check the findings logs with the profile interface of Elenchos, installed without its
 # extra `validate`.
 test = [
@@ -65,10 +69,11 @@ package-dir = {"" = "src"}
 [tool.setuptools.packages.find]
 where = ["src"]
 
-# The schema of a layout and the default layouts are read from the installed package.
+# The schemas and the default layouts are read from the installed package.
 [tool.setuptools.package-data]
 architekta = [
     "schemas/*.json",
+    "schemas/*.yaml",
     "layouts/*.yml",
 ]
 

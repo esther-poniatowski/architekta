@@ -6,8 +6,8 @@ its retired paths and the rules of its tree. Architekta imposes no layout; it sh
 that a layout may extend by name.
 
 A module belongs here when it reads or applies a layout: the declaration of the folder kinds and
-file kinds of a repository, the rules that compare a tree with it, and the report of their
-findings. The declaration model in ``architekta.layout.declaration`` is the only part that other
+file kinds of a repository, the rules that compare a tree with it, and the command that runs
+them. The declaration model in ``architekta.layout.declaration`` is the only part that other
 subpackages may import; the reader of repository metadata, ``architekta.layout.anagraphe``, stays
 inside this subpackage and is imported by its command alone.
 

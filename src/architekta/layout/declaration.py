@@ -7,8 +7,10 @@ format is `architekta/schemas/layout.v1.schema.json`, and Architekta ships defau
 
 Functions
 ---------
-load_layout(path) -> Layout
+load_layout(path, skeletons=True) -> Layout
     Read a layout, merge the layouts that it extends, and check it.
+matching_kinds(folder, kinds) -> list[FolderKind]
+    The kinds of folder whose glob matches a folder, in the order of the layout.
 glob_regex(pattern) -> re.Pattern
     Compile a glob anchored at the root of a repository.
 within(path, patterns) -> bool
@@ -108,6 +110,31 @@ class FolderKind:
     when: Mapping[str, Any] | None = None
     requires: tuple[str, ...] = ()
     phases: str | None = None
+
+
+def matching_kinds(
+    folder: PurePosixPath, kinds: Sequence[FolderKind]
+) -> list[FolderKind]:
+    """
+    Return the kinds of folder whose glob matches a folder and whose exclusions leave it in.
+
+    The kinds keep the order of the layout. A folder belongs to the first of them whose condition
+    `when` it meets; this function does not read the condition, which needs the files of the folder.
+
+    Examples
+    --------
+    >>> kinds = [FolderKind("a", "x/*", ("x/skip",)), FolderKind("b", "x/*")]
+    >>> [kind.identifier for kind in matching_kinds(PurePosixPath("x/one"), kinds)]
+    ['a', 'b']
+    >>> [kind.identifier for kind in matching_kinds(PurePosixPath("x/skip"), kinds)]
+    ['b']
+    """
+    return [
+        kind
+        for kind in kinds
+        if glob_regex(kind.match).fullmatch(folder.as_posix())
+        and not within(folder, kind.exclude)
+    ]
 
 
 @dataclass(frozen=True)
@@ -284,15 +311,16 @@ def merge(base: Mapping[str, Any], extra: Mapping[str, Any]) -> dict[str, Any]:
     return merged
 
 
-def _located(path: Path, data: dict[str, Any]) -> dict[str, Any]:
+def _located(path: Path, data: dict[str, Any], skeletons: bool) -> dict[str, Any]:
     """Return a layout with each skeleton path resolved from the folder of the layout.
 
     The paths are resolved before the merge, since each layout of a chain names its own skeletons.
+    Without `skeletons`, each skeleton keeps its reference, and an absent skeleton raises nothing.
     """
     kinds = []
     for entry in data.get("kinds", []):
         name, reference = entry["id"], entry.get("skeleton")
-        if reference is not None and ":" not in reference:
+        if skeletons and reference is not None and ":" not in reference:
             skeleton = (path.parent / reference).resolve()
             if not skeleton.is_file():
                 raise LayoutError(
@@ -303,18 +331,20 @@ def _located(path: Path, data: dict[str, Any]) -> dict[str, Any]:
     return {**data, "kinds": kinds} if kinds else data
 
 
-def _resolved(path: Path, seen: tuple[Path, ...] = ()) -> dict[str, Any]:
+def _resolved(
+    path: Path, skeletons: bool, seen: tuple[Path, ...] = ()
+) -> dict[str, Any]:
     """Read a layout and the chain of layouts that it extends, merged from the base."""
     if path in seen:
         raise LayoutError(f"{path}: the layout extends itself through {seen[-1]}")
-    data = _located(path, _read(path))
+    data = _located(path, _read(path), skeletons)
     name = data.get("extends")
     if name is None:
         return data
     parent = _parent(path, name)
     if not parent.is_file():
         raise LayoutError(f"{path}: the extended layout {name} is absent")
-    merged = merge(_resolved(parent, (*seen, path)), data)
+    merged = merge(_resolved(parent, skeletons, (*seen, path)), data)
     merged.pop("extends", None)
     return merged
 
@@ -355,7 +385,7 @@ def _check(layout: Layout) -> None:
             )
 
 
-def load_layout(path: Path) -> Layout:
+def load_layout(path: Path, skeletons: bool = True) -> Layout:
     """
     Read a layout, merge the layouts that it extends, and check it.
 
@@ -363,6 +393,10 @@ def load_layout(path: Path) -> Layout:
     ----------
     path : Path
         The YAML file of the layout.
+    skeletons : bool
+        Whether to resolve the skeleton of each kind of file, which only the rules on the sections
+        of a file read. A check that reads no skeleton passes False, so that an absent skeleton
+        does not stop it.
 
     Returns
     -------
@@ -373,10 +407,10 @@ def load_layout(path: Path) -> Layout:
     ------
     LayoutError
         If a file of the chain cannot be read or breaks the schema, the chain loops, a name pattern
-        is invalid, a skeleton is absent, the layout names a kind or an area that it does not
-        declare, or it reserves a role for a file name that does not admit the role.
+        is invalid, a resolved skeleton is absent, the layout names a kind or an area that it does
+        not declare, or it reserves a role for a file name that does not admit the role.
     """
-    data = _resolved(path.resolve())
+    data = _resolved(path.resolve(), skeletons)
     roles = data.get("roles", {})
     tree = data.get("tree", {})
     try:

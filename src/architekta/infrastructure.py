@@ -2,8 +2,32 @@
 
 from dataclasses import dataclass
 from pathlib import Path
+import os
 import re
 import subprocess
+
+
+# A Git hook exports variables that bind Git to the repository of the hook, sometimes as paths
+# relative to its root. A command run in another repository, such as the checkout of a submodule,
+# drops them; otherwise it would read the repository of the hook.
+REPOSITORY_VARIABLES = (
+    "GIT_DIR",
+    "GIT_INDEX_FILE",
+    "GIT_WORK_TREE",
+    "GIT_COMMON_DIR",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+)
+"""Variables that bind Git to one repository, which a command in another repository drops."""
+
+
+def clean_environment() -> dict[str, str]:
+    """Return the environment without the variables that bind Git to one repository."""
+    return {
+        name: value
+        for name, value in os.environ.items()
+        if name not in REPOSITORY_VARIABLES
+    }
 
 
 class GitError(Exception):

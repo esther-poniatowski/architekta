@@ -4,6 +4,8 @@ channels:
   - defaults
 dependencies:
   - python=3.12
+  # Packaging: setuptools 77.0.3 builds the SPDX string of project.license, which 76.1 refuses.
+  - setuptools>=77.0.3
   # Data manipulation and formats
   - pyyaml                 # YAML file handling
   - types-pyyaml           # type stubs for Pyyaml

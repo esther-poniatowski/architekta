@@ -1,0 +1,100 @@
+# Base schema of a registry of components, unbound: the contract architekta:components@1
+# composes it and fixes `_schema`; a consumer that narrows a field composes it in its own root.
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://github.com/esther-poniatowski/architekta/specs/schemas/components.v1.base.schema.yaml
+title: Registry of components, base 1
+description: >-
+  The registry records one entry for each component of a folder: its owner, its licence, its
+  upstream repository, its version or commit, how the repository holds it, its patches, the
+  components nested in it, and the data files shipped by its author. The command
+  `architekta components check` compares the registry with the folders, the patch files and the
+  shipped data.
+type: object
+required: [components]
+properties:
+  components:
+    type: array
+    items: {$ref: '#/$defs/component'}
+$defs:
+  component:
+    type: object
+    additionalProperties: false
+    required: [name, owner, licence, upstream, mode, received]
+    # A submodule records its commit in its gitlink alone, and keeps its files out of the history
+    # of the repository, so its entry names no commit and no shipped data.
+    if: {properties: {mode: {const: submodule}}}
+    then: {not: {anyOf: [{required: [commit]}, {required: [shipped_data]}]}}
+    properties:
+      name:
+        type: string
+        pattern: '^[a-z0-9]+(?:[-_.][a-z0-9]+)*$'
+        description: The folder of the component, in the folder of the registry.
+      owner:
+        type: string
+        minLength: 1
+        description: The authors or the organization that own the code.
+      licence:
+        type: string
+        minLength: 1
+        description: An SPDX identifier, `none` when the copy holds no licence, or `undetermined`.
+      upstream:
+        type: [string, 'null']
+        description: The URL of the upstream repository, or null when none is known.
+      version:
+        type: [string, 'null']
+        description: The released version, or null.
+      commit:
+        type: [string, 'null']
+        pattern: '^[0-9a-f]{7,40}$'
+        description: The upstream commit of a copy, or null when it cannot be identified.
+      base:
+        type: string
+        enum: [exact, nearest, undetermined]
+        default: exact
+        description: >-
+          `exact` when the version or commit is the base of the copy; `nearest` when the base cannot
+          be identified and the version or commit names the nearest public version; `undetermined`
+          when no public version is known.
+      mode:
+        type: string
+        enum: [submodule, copy]
+        description: How the repository holds the component.
+      received:
+        type: string
+        format: date
+        description: The date on which the repository received the component.
+      patches:
+        type: array
+        items: {type: string, minLength: 1, x-path: relative}
+        description: The patch files of the local changes, by paths relative to the folder of the registry.
+      nested:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [path, component]
+          properties:
+            path: {type: string, description: The path of a nested copy inside the component.}
+            component: {type: string, description: The component that the nested copy reproduces.}
+            differs: {type: string, description: How the nested copy differs from that component.}
+      shipped_data:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [path, sha256, bytes]
+          properties:
+            path: {type: string, description: The path of the data file inside the component.}
+            sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+            bytes: {type: integer, minimum: 0}
+        description: The data files that the author of a copied component ships with it, unmodified.
+      redundant_copies:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [path, commit]
+          properties:
+            path: {type: string, description: The former path of a copy of the component, deleted.}
+            commit: {type: string, pattern: '^[0-9a-f]{7,40}$'}
+        description: The former copies of the component that the repository deleted, each with the commit that it equalled.

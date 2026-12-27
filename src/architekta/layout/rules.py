@@ -13,8 +13,6 @@ Functions
 ---------
 check_layout(layout, root, reader) -> list[Finding]
     Check every rule of a layout on the repository at `root`.
-relocate(findings, prefix) -> list[Finding]
-    State the paths of findings from a folder that holds the checked repository.
 
 Classes
 -------
@@ -25,12 +23,20 @@ Reader
 import importlib.resources
 import re
 import subprocess
-from dataclasses import replace
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterator, Mapping, Protocol, Sequence
 
 from ..findings import Finding, Rule
-from .declaration import FileKind, FolderKind, Layout, LayoutError, glob_regex, within
+from ..infrastructure import clean_environment
+from .declaration import (
+    FileKind,
+    FolderKind,
+    Layout,
+    LayoutError,
+    glob_regex,
+    matching_kinds,
+    within,
+)
 
 MISSING_KIND = Rule(
     "folder/missing-kind", "A folder lacks a kind of file that its kind requires."
@@ -110,9 +116,17 @@ class Reader(Protocol):
 
 
 def tracked_files(root: Path) -> list[PurePosixPath]:
-    """Return the files that Git tracks below the root, or every file of a folder without Git."""
+    """Return the files that Git tracks below the root, or every file of a folder without Git.
+
+    A root whose ``.git`` is a file, such as a submodule, is listed without the variables of a Git
+    hook, which would bind Git to the repository of the hook.
+    """
     completed = subprocess.run(
-        ["git", "ls-files", "-z"], cwd=root, capture_output=True, check=False
+        ["git", "ls-files", "-z"],
+        cwd=root,
+        capture_output=True,
+        check=False,
+        env=clean_environment() if (root / ".git").is_file() else None,
     )
     if not completed.returncode and (root / ".git").exists():
         names = [name for name in completed.stdout.decode("utf-8").split("\0") if name]
@@ -123,33 +137,6 @@ def tracked_files(root: Path) -> list[PurePosixPath]:
             if path.is_file() and ".git" not in path.relative_to(root).parts
         ]
     return sorted(PurePosixPath(name) for name in names)
-
-
-def relocate(findings: Sequence[Finding], prefix: PurePosixPath) -> list[Finding]:
-    """
-    State the paths of findings from a folder that holds the checked repository.
-
-    Parameters
-    ----------
-    findings : Sequence[Finding]
-        The findings, each located from the root of the checked repository.
-    prefix : PurePosixPath
-        The path of that root from the folder.
-
-    Examples
-    --------
-    >>> found = Finding(OVERSIZED, "data/", "data", "large")
-    >>> relocate([found], PurePosixPath("projects/one"))[0].path
-    'projects/one/data/'
-    >>> relocate([found], PurePosixPath("."))[0].path
-    'data/'
-    """
-    if prefix == PurePosixPath("."):
-        return list(findings)
-    return [
-        replace(finding, path=f"{prefix.as_posix()}/{finding.path}")
-        for finding in findings
-    ]
 
 
 def headings(text: str) -> list[str]:
@@ -249,18 +236,13 @@ class _Check:
             {parent for path in self.tracked for parent in path.parents}
         )
         kinds: dict[PurePosixPath, str] = {}
-        for kind in self.layout.folders:
-            pattern = glob_regex(kind.match)
-            for folder in candidates:
-                if folder in kinds or folder == PurePosixPath("."):
-                    continue
-                if not pattern.fullmatch(folder.as_posix()) or within(
-                    folder, kind.exclude
-                ):
-                    continue
-                if not self._meets(folder, kind):
-                    continue
-                kinds[folder] = kind.identifier
+        for folder in candidates:
+            if folder == PurePosixPath("."):
+                continue
+            for kind in matching_kinds(folder, self.layout.folders):
+                if self._meets(folder, kind):
+                    kinds[folder] = kind.identifier
+                    break
         return kinds
 
     def _meets(self, folder: PurePosixPath, kind: FolderKind) -> bool:

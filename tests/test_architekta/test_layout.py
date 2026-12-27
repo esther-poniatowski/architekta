@@ -5,8 +5,9 @@ import importlib
 import json
 import posixpath
 import re
+import subprocess
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Mapping, Sequence
 
 import pytest
@@ -14,10 +15,9 @@ import yaml
 from typer.testing import CliRunner
 
 from architekta.cli import app
-from architekta.findings import Finding
+from architekta.findings import Finding, sarif_log
 from architekta.layout.declaration import LayoutError, load_layout
-from architekta.layout.report import sarif_log
-from architekta.layout.rules import check_layout, headings
+from architekta.layout.rules import RULES, check_layout, headings, tracked_files
 
 
 @dataclass(frozen=True)
@@ -262,9 +262,9 @@ def test_the_log_conforms_to_the_findings_profile(tmp_path: Path) -> None:
     """The log of the findings, and the log of a stopped check, conform to the profile."""
     profile = importlib.import_module("elenchos.profile")
     layout = load_layout(repository(tmp_path))
-    log = sarif_log(check_layout(layout, tmp_path, FakeReader(tmp_path)))
+    log = sarif_log(RULES, check_layout(layout, tmp_path, FakeReader(tmp_path)))
     assert profile.violations(log) == []
-    assert profile.violations(sarif_log([], "the layout cannot be read")) == []
+    assert profile.violations(sarif_log(RULES, [], "the layout cannot be read")) == []
 
 
 @pytest.mark.parametrize(
@@ -695,3 +695,40 @@ def test_an_invalid_name_is_rejected(tmp_path: Path, names: Any, message: str) -
     """A name reserves only a role that it admits, states one list, and holds no folder."""
     with pytest.raises(LayoutError, match=message):
         by_name(tmp_path, names, {})
+
+
+def test_a_submodule_root_is_listed_without_the_variables_of_a_hook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Inside a hook of a composing repository, a root whose `.git` is a file lists its own files.
+
+    The hook binds Git to its repository; with the variables kept, the listing would hold the files
+    of the composing repository.
+    """
+
+    def git(folder: Path, *args: str) -> None:
+        subprocess.run(
+            ["git", "-C", str(folder), *args], check=True, capture_output=True
+        )
+
+    holder = tmp_path / "holder"
+    holder.mkdir()
+    git(holder, "init", "--quiet")
+    (holder / "holder.txt").write_text("\n", encoding="utf-8")
+    git(holder, "add", "holder.txt")
+    member = tmp_path / "member"
+    git(
+        tmp_path,
+        "init",
+        "--quiet",
+        "--separate-git-dir",
+        str(tmp_path / "member.git"),
+        "member",
+    )
+    (member / "member.txt").write_text("\n", encoding="utf-8")
+    git(member, "add", "member.txt")
+    assert (member / ".git").is_file()
+    monkeypatch.setenv("GIT_DIR", str(holder / ".git"))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(holder / ".git/index"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(holder))
+    assert tracked_files(member) == [PurePosixPath("member.txt")]

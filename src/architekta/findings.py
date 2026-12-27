@@ -4,6 +4,7 @@ The findings of a check of Architekta and their report.
 A module of a check, such as ``architekta.layout`` or ``architekta.components``, declares its own
 catalogue of rules and produces findings; this module holds the models that both share and writes
 their report: a findings log in the profile of Elenchos, or text lines. It knows no rule.
+When a repository composes the checked one, the paths of the findings are stated from its root.
 
 Each finding is located at a file or a folder of the repository, relative to its root, with the
 line and the column of its offending text when it has one. The discriminator is the offending
@@ -12,7 +13,8 @@ content, so that two findings of one rule at one file keep distinct identities.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from pathlib import PurePosixPath
 from typing import Any, Sequence
 from urllib.parse import quote
 
@@ -68,6 +70,34 @@ class Finding:
     discriminator: str
     message: str
     position: tuple[int, int] | None = None
+
+
+def relocate(findings: Sequence[Finding], prefix: PurePosixPath) -> list[Finding]:
+    """
+    State the paths of findings from a folder that holds the checked repository.
+
+    Parameters
+    ----------
+    findings : Sequence[Finding]
+        The findings, each located from the root of the checked repository.
+    prefix : PurePosixPath
+        The path of that root from the folder.
+
+    Examples
+    --------
+    >>> rule = Rule("tree/oversized", "A tracked file exceeds the size limit.")
+    >>> found = Finding(rule, "data/", "data", "large")
+    >>> relocate([found], PurePosixPath("projects/one"))[0].path
+    'projects/one/data/'
+    >>> relocate([found], PurePosixPath("."))[0].path
+    'data/'
+    """
+    if prefix == PurePosixPath("."):
+        return list(findings)
+    return [
+        replace(finding, path=f"{prefix.as_posix()}/{finding.path}")
+        for finding in findings
+    ]
 
 
 def _result(finding: Finding) -> dict[str, Any]:

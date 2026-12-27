@@ -1,0 +1,72 @@
+# Contract of a component policy, the format architekta:component-policy@1, which the command
+# `architekta components check` reads through `--policy`.
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://github.com/esther-poniatowski/architekta/specs/schemas/component-policy.v1.schema.yaml
+title: architekta:component-policy@1
+description: >-
+  The component policy of a class of repositories. It names the layout whose folder kinds it
+  refines, and states for each kind of folder whether the kind admits submodules, whether their
+  checkouts must stay intact, and where the registry of its components lies. It also lists the
+  folders that may hold a Git worktree that no submodule declares. A policy may complete another
+  policy, which it names under `extends`.
+type: object
+additionalProperties: false
+required: [_schema]
+properties:
+  _schema: {const: 'architekta:component-policy@1'}
+  extends:
+    type: string
+    minLength: 1
+    x-path: relative
+    description: >-
+      The policy that this policy completes, by a path relative to this file. The two policies
+      merge as layouts do: mappings key by key, lists of names united, and a scalar of this
+      policy replacing that of the extended one.
+  layout:
+    type: string
+    minLength: 1
+    x-path: relative
+    description: >-
+      The layout whose kinds of folder the policy names, by a path relative to this file. The
+      merged policy must name one.
+  kinds:
+    type: object
+    propertyNames: {$ref: '#/$defs/identifier'}
+    additionalProperties: {$ref: '#/$defs/kind'}
+    description: The kinds of folder of the layout that hold components, by identifier.
+  worktree_exemptions:
+    type: array
+    items: {type: string, minLength: 1}
+    description: >-
+      The globs of the folders that may hold a Git worktree that no submodule declares, anchored at
+      the root of the repository: `**` as a whole segment matches any number of folders, `*` any
+      text without `/`, and `?` one character other than `/`.
+$defs:
+  identifier:
+    type: string
+    pattern: '^[a-z0-9][a-z0-9_-]*$'
+  kind:
+    type: object
+    additionalProperties: false
+    minProperties: 1
+    properties:
+      checkout:
+        enum: [intact, free]
+        description: >-
+          Present when the kind admits submodules. `intact`: the checkout of each initialized
+          submodule equals its gitlink and holds no change. `free`: no rule on the checkout.
+      registry:
+        type: object
+        additionalProperties: false
+        required: [file, shipped_data_mib]
+        properties:
+          file:
+            type: string
+            pattern: '^[^/]+$'
+            description: >-
+              The name of the registry, in the folder that holds the folders of the kind. The kind
+              must then match `<folder>/*`.
+          shipped_data_mib:
+            type: number
+            exclusiveMinimum: 0
+            description: The largest size, in mebibytes, of a data file shipped with a component.
