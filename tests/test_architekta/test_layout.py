@@ -31,8 +31,18 @@ class Pointer:
     column: int
 
 
+@dataclass(frozen=True)
+class Mention:
+    """A mention as the read package of Anagraphe returns it."""
+
+    readings: tuple[str, ...]
+    raw: str
+    line: int
+    column: int
+
+
 class FakeReader:
-    """Reads the frontmatter of notes and the Markdown links of a repository, for the tests."""
+    """Reads the frontmatter, the Markdown links and the bare paths of a repository, for tests."""
 
     def __init__(
         self,
@@ -80,6 +90,21 @@ class FakeReader:
                     )
                 )
         return pointers
+
+    def mentions(self, path: str) -> list[Mention]:
+        """Return each token of a file holding a slash, read from its folder and from the root."""
+        mentions = []
+        lines = (self.root / path).read_text(encoding="utf-8").splitlines()
+        for number, line in enumerate(lines, start=1):
+            for match in re.finditer(r"(?<![\w./])[\w.-]+/[\w./-]*", line):
+                token = match.group(0)
+                relative = posixpath.normpath((Path(path).parent / token).as_posix())
+                mentions.append(
+                    Mention(
+                        (relative, token.rstrip("/")), token, number, match.start() + 1
+                    )
+                )
+        return mentions
 
     def exempt(self, path: str) -> bool:
         """Return whether the exemptions of the test leave the file out."""
@@ -256,6 +281,49 @@ def test_the_rules_on_names_read_hidden_files(
         if path == ".config/plan.md"
     }
     assert found_rules == {"kind/placement", "path/retired"}
+
+
+RETIRED_FORMS = {
+    "notes/link.md": "See [a](../old/a.md).\n",
+    "notes/wiki.md": "See [[old/w]].\n",
+    "notes/code.md": "Run `old/c.sh` now.\n",
+    "plain.txt": "moved from old/b.txt\n",
+    "data.yml": "path: old/y.yml\n",
+    "keep.md": "https://example.org/old/u, /srv/old/z, older/a.md and fold/old/x.md\n",
+    "NOTES.txt": "old/ was retired\n",
+}
+
+
+def test_each_form_of_a_retired_path_is_reported_once(tmp_path: Path) -> None:
+    """A link, a wikilink, a code span and a bare path naming a retired path are each reported once.
+
+    A URL, a path of the file system, and a path whose segment only begins with the retired one
+    name no retired path, and the records of the retired path may store it.
+    """
+    reader_module = importlib.import_module("architekta.layout.anagraphe")
+    for rel, text in RETIRED_FORMS.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(text, encoding="utf-8")
+    path = tmp_path / "layout.yml"
+    data = {
+        "_schema": "architekta:layout@1",
+        "retired": [{"prefix": "old/", "retained_in": ["NOTES.txt"]}],
+    }
+    path.write_text(yaml.safe_dump(data), encoding="utf-8")
+    findings = check_layout(
+        load_layout(path), tmp_path, reader_module.AnagrapheReader(tmp_path)
+    )
+    assert [
+        (finding.path, finding.position)
+        for finding in findings
+        if finding.rule.identifier == "path/retired"
+    ] == [
+        ("data.yml", (1, 7)),
+        ("notes/code.md", (1, 6)),
+        ("notes/link.md", (1, 9)),
+        ("notes/wiki.md", (1, 7)),
+        ("plain.txt", (1, 12)),
+    ]
 
 
 def test_the_log_conforms_to_the_findings_profile(tmp_path: Path) -> None:

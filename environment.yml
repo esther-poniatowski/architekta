@@ -43,5 +43,5 @@ dependencies:
       # requires Kleisis and Merismos; Kleisis also checks the exported schemas.
       - merismos @ git+https://github.com/esther-poniatowski/merismos.git@79371e1b1f74665f393c781eb3529532d2040576
       - kleisis @ git+https://github.com/esther-poniatowski/kleisis.git@769d14f146874e049dccf3295ff2218595812175
-      - anagraphe-read @ https://github.com/esther-poniatowski/anagraphe/releases/download/v0.23.1/anagraphe_read-0.19.1-py3-none-any.whl#sha256=b500c2a423346b4febc23fb2054ceb0154cdbf29e137ed7d5575d9ac4673061f
+      - anagraphe-read @ https://github.com/esther-poniatowski/anagraphe/releases/download/v0.24.0/anagraphe_read-0.20.0-py3-none-any.whl#sha256=1b23da186574c33f179a5d24f12fe05aae94adf2a7b57e6f9231e6a58267685a
 variables:

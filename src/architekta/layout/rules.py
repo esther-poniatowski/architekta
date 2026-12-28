@@ -1,8 +1,8 @@
 """
 The rules of a layout, checked on one repository.
 
-The rules read the tracked files of the repository, and read the metadata, the references and the
-exemptions of its files through a `Reader`. The reader of a repository is
+The rules read the tracked files of the repository, and read the metadata, the references, the
+mentions and the exemptions of its files through a `Reader`. The reader of a repository is
 `architekta.layout.anagraphe.AnagrapheReader`, which reads them through the read package of
 Anagraphe, since Anagraphe owns the metadata sources, the link syntaxes and the exemptions. The
 exemptions apply only to the rules that judge the metadata or the links of a file: `kind/role`,
@@ -17,7 +17,7 @@ check_layout(layout, root, reader) -> list[Finding]
 Classes
 -------
 Reader
-    The port through which the rules read the metadata, references and exemptions of files.
+    The port through which the rules read the metadata, references, mentions and exemptions.
 """
 
 import importlib.resources
@@ -57,7 +57,7 @@ LINK_DIRECTION = Rule(
     "link/direction", "A file links into an area that its area may not link into."
 )
 RETIRED_PATH = Rule(
-    "path/retired", "A retired path exists, or is stored outside its records."
+    "path/retired", "A retired path exists, or is named outside its records."
 )
 UNKNOWN_ROOT_ENTRY = Rule(
     "tree/unknown-root-entry", "A root entry is absent from the layout."
@@ -92,8 +92,18 @@ RULES = (
 
 _HEADING = re.compile(r"^## (.+?)\s*$")
 _FENCE = re.compile(r"^(```|~~~)")
-_URL = re.compile(r"(?:https?|ftp)://[^\s<>)\]]+")
-_ABSOLUTE = re.compile(r"(?<![\w.])/(?:[^\s`'\"<>()[\]]+/)+[^\s`'\"<>()[\]]*")
+
+
+def _under(path: str, prefix: str) -> bool:
+    """Whether a repository path is the retired prefix, or lies below it.
+
+    Examples
+    --------
+    >>> [_under(path, "old/") for path in ("old", "old/a.md", "older/a.md", "a/old/b.md")]
+    [True, True, False, False]
+    """
+    stem = prefix.rstrip("/")
+    return path == stem or path.startswith(stem + "/")
 
 
 class Reader(Protocol):
@@ -104,6 +114,12 @@ class Reader(Protocol):
 
     def references(self, path: str) -> Sequence[Any]:
         """Return the pointers of a file, each with `named`, `raw`, `line` and `column`."""
+
+    def mentions(self, path: str) -> Sequence[Any]:
+        """Return the paths written in a file, each with `readings`, `raw`, `line` and `column`.
+
+        The readings of a mention are the repository paths that it may name.
+        """
 
     def exempt(self, path: str) -> bool:
         """Whether the shared exclusions of the repository leave a path out."""
@@ -195,6 +211,7 @@ class _Check:
             path for path in self.tracked if not reader.exempt(path.as_posix())
         }
         self.folders = self._classify()
+        self._mentioned: dict[str, Sequence[Any]] = {}
 
     def run(self) -> list[Finding]:
         """Return the findings of every rule, in the order of the rules."""
@@ -439,11 +456,15 @@ class _Check:
                         f"(rule {rule.identifier})",
                         (pointer.line, pointer.column),
                     )
+            if self.layout.retired:
+                # Anagraphe keeps the parse of the few texts read last, so the mentions of the
+                # file, which the retired paths read later, are read while its parse is kept.
+                self._mentions(path.as_posix())
 
     # --- Retired paths ---------------------------------------------------------------------------
 
     def _retired(self) -> Iterator[Finding]:
-        """Report each retired path that exists, and each text storing one outside its records."""
+        """Report each retired path that exists, and each mention of one outside its records."""
         own = self._own_path()
         for retired in self.layout.retired:
             if (self.root / retired.prefix.rstrip("/")).exists():
@@ -453,22 +474,27 @@ class _Check:
                     retired.prefix,
                     "the retired path exists",
                 )
-            stored = re.compile(r"(?<![\w.-])" + re.escape(retired.prefix))
             for path in self.tracked:
                 name = path.as_posix()
                 if name in retired.retained_in or name == own:
                     continue
-                cleaned = _ABSOLUTE.sub("", _URL.sub("", self._text(path)))
-                for number, line in enumerate(cleaned.splitlines(), start=1):
-                    match = stored.search(line)
-                    if match:
+                for mention in self._mentions(name):
+                    if any(
+                        _under(reading, retired.prefix) for reading in mention.readings
+                    ):
                         yield Finding(
                             RETIRED_PATH,
                             name,
                             retired.prefix,
-                            f"stores {retired.prefix}",
-                            (number, match.start() + 1),
+                            f"names {mention.raw}, under the retired {retired.prefix}",
+                            (mention.line, mention.column),
                         )
+
+    def _mentions(self, name: str) -> Sequence[Any]:
+        """Return the mentions of a file, read once for every retired path."""
+        if name not in self._mentioned:
+            self._mentioned[name] = self.reader.mentions(name)
+        return self._mentioned[name]
 
     def _own_path(self) -> str | None:
         """Return the path of the layout below the root, None when the layout lies outside."""

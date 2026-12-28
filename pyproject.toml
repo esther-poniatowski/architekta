@@ -49,7 +49,7 @@ mamba = []               # Mamba support (e.g. "libmambapy", not available on Py
 # exclusions of a repository through the read package of Anagraphe.
 layout = [
     "jsonschema>=4.18",
-    "anagraphe-read>=0.13,<1",
+    "anagraphe-read>=0.20,<1",
 ]
 # architekta.components checks a policy and a registry against their schemas.
 components = [

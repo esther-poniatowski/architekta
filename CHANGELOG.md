@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Changed
 
+- `path/retired` reads the mentions of a file through `anagraphe-read`, and reports each mention that may name a retired path. `stelion layout check` searched the text of the file for the prefix instead. A mention counts by every path that the mention may name. Therefore `schemas/a.yml` written in a file of `utils/` names the retired `utils/schemas/`. Written at the root, `fold/old/a.md` no longer names the retired `old/`. The rule needs `anagraphe-read` 0.20.0 or later.
 - Setuptools 77.0.3 or later builds Architekta: setuptools 76.1 refuses the SPDX string of `project.license`, and 77.0.3 accepts it. The environment file installs a release that builds it.
 - **Breaking**: `architekta rename` edits the named places of the project name only, and lists every other mention of the old name without replacing it. The stages `self-refs` and `cross-refs`, which replaced the old name by text in every tracked file, are removed. The pointers and the identifiers held by records and configurations, such as logical targets and the keys of a resolution context, are renamed by `anagraphe repository rename`, a separate command that may run before or after the rename of Architekta.
 - `architekta rename` gains three stages:

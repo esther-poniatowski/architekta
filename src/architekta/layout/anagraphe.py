@@ -14,7 +14,7 @@ from anagraphe_read import open_repository
 
 class AnagrapheReader:
     """
-    The metadata, references and exemptions of the files of one repository.
+    The metadata, references, mentions and exemptions of the files of one repository.
 
     The configuration of Anagraphe is the file ``config`` when it is given, else the file
     ``anagraphe.yml`` at one of the places of the root that Anagraphe accepts.
@@ -38,6 +38,10 @@ class AnagrapheReader:
     def references(self, path: str) -> Sequence[Any]:
         """Return the pointers of a file, each resolved to a path of the repository or None."""
         return self._repository.references(path)
+
+    def mentions(self, path: str) -> Sequence[Any]:
+        """Return the paths written in a file, each with the paths of the repository it may name."""
+        return self._repository.mentions(path)
 
     def exempt(self, path: str) -> bool:
         """Whether the shared exclusions of the repository leave a path out."""
