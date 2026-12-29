@@ -156,7 +156,7 @@ github = "esther-poniatowski/architekta"
 conda_env = "architekta-env"
 aliases = []
 
-# ... (remaining projects: khimera, loretex, janux, keystone, glossa, stelion, dev, techne)
+# ... (remaining projects: khimera, metaplasmos, janux, keystone, glossa, stelion, dev, techne)
 
 # ──────────────────────────────────────────────────────────────────────
 # Dependency edges
