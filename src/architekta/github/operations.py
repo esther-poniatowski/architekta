@@ -4,9 +4,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Literal
 
+from architekta.description.rule import NoDescriptionError, readme_description
 from architekta.github.exceptions import GitHubError
 from architekta.github.utils import (
-    extract_readme_description,
     get_github_remote,
     get_current_description,
     set_description,
@@ -77,8 +77,8 @@ def sync_descriptions(dirs: list[Path], *, dry_run: bool = False) -> SyncBatchRe
         name = project_dir.name
 
         try:
-            readme_desc = extract_readme_description(project_dir)
-        except GitHubError as exc:
+            readme_desc = readme_description(project_dir)
+        except NoDescriptionError as exc:
             targets.append(
                 SyncTargetResult(
                     project_name=name,

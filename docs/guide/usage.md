@@ -83,9 +83,17 @@ Include the `tests/` directory alongside the package in the `.pth` file:
 architekta env install-editable my_package --include-tests
 ```
 
+### Showing the Description of a Repository
+
+`description show` prints the description of a repository: the first line of prose of its `README.md`. Every surface that shows the description takes it from this rule, such as the GitHub page, the field `description` of `pyproject.toml`, and the registry of a Stelion workspace through a job.
+
+```sh
+architekta description show ./project-a
+```
+
 ### Synchronizing GitHub Descriptions
 
-`github sync-descriptions` extracts the first prose sentence from each project's `README.md` and propagates the description to two targets: the GitHub repository description and the `description` field in `pyproject.toml`.
+`github sync-descriptions` takes the description of each project from the rule of `description show`, and propagates the description to two targets: the GitHub repository description and the `description` field in `pyproject.toml`.
 
 Synchronize all sibling project directories:
 

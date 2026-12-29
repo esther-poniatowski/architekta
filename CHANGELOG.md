@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Added
 
+- `architekta description show PATH` prints the description of a repository, the first line of prose of its README, and exits with 1 when the README holds none. A Stelion workspace runs it as a job to fill its registry, so the registry and GitHub show one description.
 - The module `architekta.findings` holds the rule and finding models shared by the checks, and writes their findings log in the profile of Elenchos or as text lines. A log refuses a finding whose rule its check does not declare.
 - The extra `test` installs Elenchos, whose profile interface the tests apply to the findings log.
 - `architekta layout check` checks a repository against a layout of format `architekta:layout@1`, which its consumer declares. The command needs the extra `layout`. Architekta ships the layout `project` and the schema `layout.v1.schema.json`. The check is ported from `stelion layout check`, and keeps its rules, options and exit statuses.
@@ -17,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Fixed
 
+- The description of a repository skips an image badge `![...]`, as it skipped a linked badge. Before, when a README opened on such a badge, the badge became its description.
 - `-v`/`--version` prints the version without a command. The option was not eager, so the command line stopped with "Missing command" and status 2.
 
 ### Changed

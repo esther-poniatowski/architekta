@@ -49,11 +49,35 @@ Unlike `pip install -e .`, the `.pth` approach does not require building the pac
 - Maintaining inter-package dependencies in monorepo structures during development.
 - Testing or documentation environments where source availability is required without packaging.
 
+## Command: `description show`
+
+**Description**: Print the description of a repository: the first line of prose of its `README.md`. The rule skips these lines:
+
+- blank lines and HTML comments;
+- headings: lines that start with `#`;
+- badges: lines that start with `[![` or `![`;
+- horizontal rules, `---`.
+
+**Inputs**:
+
+- Positional argument (optional, default=`.`): Folder of the repository.
+
+**Outputs**:
+
+- The description on the standard output.
+- Exit codes:
+
+| Code | Condition |
+| ---- | --------- |
+| 0 | The description is printed |
+| 1 | The README is absent or holds no line of prose |
+| 2 | The path names no folder |
+
 ## Command: `github sync-descriptions`
 
 **Description**: Synchronize each project's first descriptive sentence from `README.md` into two targets: the GitHub repository description ("About" field) and the `description` field in `pyproject.toml`. Iterates over sibling project directories, extracts the first line of prose from each README, and updates both targets when they differ.
 
-The extraction skips title headings, badge lines (`[![`), horizontal rules (`---`), HTML comments, and blank lines, returning the first line of plain prose.
+The description of each project comes from the rule of [`description show`](#command-description-show).
 
 Each target is synchronized independently. A missing `pyproject.toml` or absent `description` field causes the pyproject target to be skipped for that project without affecting the GitHub target.
 

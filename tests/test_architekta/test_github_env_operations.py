@@ -9,7 +9,7 @@ def test_sync_descriptions_dry_run_uses_service_boundary(monkeypatch, tmp_path: 
     project.mkdir()
 
     monkeypatch.setattr(
-        "architekta.github.operations.extract_readme_description",
+        "architekta.github.operations.readme_description",
         lambda project_dir: "Desired description",
     )
     monkeypatch.setattr(
@@ -44,7 +44,7 @@ def test_sync_descriptions_applies_updates(monkeypatch, tmp_path: Path) -> None:
     project.mkdir()
 
     monkeypatch.setattr(
-        "architekta.github.operations.extract_readme_description",
+        "architekta.github.operations.readme_description",
         lambda project_dir: "Desired description",
     )
     monkeypatch.setattr(

@@ -15,36 +15,6 @@ from architekta.github.exceptions import (
 from architekta.infrastructure import GithubSlug, parse_github_remote, run_command
 
 
-def extract_readme_description(project_dir: Path) -> str:
-    """Extract the first descriptive sentence from a project README.
-
-    Skips the title heading, badge lines, horizontal rules, HTML comments,
-    and blank lines, returning the first line of plain prose.
-    """
-    readme = project_dir / "README.md"
-    if not readme.exists():
-        raise DescriptionNotFound(f"No README.md in {project_dir}")
-    in_comment = False
-    for line in readme.read_text().splitlines():
-        stripped = line.strip()
-        if "<!--" in stripped:
-            in_comment = True
-        if in_comment:
-            if "-->" in stripped:
-                in_comment = False
-            continue
-        if not stripped:
-            continue
-        if stripped.startswith("#"):
-            continue
-        if stripped.startswith("[!["):
-            continue
-        if stripped == "---":
-            continue
-        return stripped
-    raise DescriptionNotFound(f"No description found in {readme}")
-
-
 def _run_checked(args: list[str], error_cls: type[GitHubError], context: str) -> str:
     """Return the standard output of a command, or raise `error_cls` when the command fails.
 

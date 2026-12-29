@@ -27,7 +27,7 @@ class RemoteNotFound(GitHubError):
 
 
 class DescriptionNotFound(GitHubError):
-    """Raised when a README or a `pyproject.toml` holds no description."""
+    """Raised when a `pyproject.toml` holds no description."""
 
 
 class GhCliError(GitHubError):

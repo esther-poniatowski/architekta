@@ -83,6 +83,10 @@ architekta env install-editable --all
 ```
 
 ```sh
+architekta description show .
+```
+
+```sh
 architekta github sync-descriptions --dry-run
 ```
 
