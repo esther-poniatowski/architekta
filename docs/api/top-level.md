@@ -32,7 +32,10 @@ installed as a script. Top-level commands:
 - `info` — Display diagnostic information.
 
 Subcommand groups are mounted on the root application from sibling packages:
-`env` (environment management) and `github` (repository management). The command
+`env` (environment management), `github` (repository management), `description` (the
+description of a repository, from its README), `layout` (the check
+of a repository against its layout) and `components` (the check of its submodules, copied
+components and nested worktrees). The command
 `rename` (cross-surface project rename pipeline) is a plain command, so that its options
 may follow its positional names.
 
@@ -58,7 +61,7 @@ Structured diagnostic output for CLI commands.
 
 <a id="architekta.diagnostics.DiagnosticLevel"></a>
 
-### *class* architekta.diagnostics.DiagnosticLevel(\*values)
+### *class* architekta.diagnostics.DiagnosticLevel(value, names=<not given>, \*values, module=None, qualname=None, type=None, start=1, boundary=None)
 
 Bases: [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
 
@@ -128,6 +131,18 @@ Print a diagnostic line, on the standard error for a warning or an error.
 ## Infrastructure
 
 Shared infrastructure utilities.
+
+<a id="architekta.infrastructure.REPOSITORY_VARIABLES"></a>
+
+### architekta.infrastructure.REPOSITORY_VARIABLES *= ('GIT_DIR', 'GIT_INDEX_FILE', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES')*
+
+Variables that bind Git to one repository, which a command in another repository drops.
+
+<a id="architekta.infrastructure.clean_environment"></a>
+
+### architekta.infrastructure.clean_environment()
+
+Return the environment without the variables that bind Git to one repository.
 
 <a id="architekta.infrastructure.GitError"></a>
 

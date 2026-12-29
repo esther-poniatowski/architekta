@@ -127,15 +127,6 @@ Synchronize project descriptions across configured metadata targets.
 
 Utility functions for GitHub repository metadata operations.
 
-<a id="architekta.github.utils.extract_readme_description"></a>
-
-### architekta.github.utils.extract_readme_description(project_dir)
-
-Extract the first descriptive sentence from a project README.
-
-Skips the title heading, badge lines, horizontal rules, HTML comments,
-and blank lines, returning the first line of plain prose.
-
 <a id="architekta.github.utils.get_github_remote"></a>
 
 ### architekta.github.utils.get_github_remote(project_dir)
@@ -205,7 +196,7 @@ Raised when the remote origin of a project is absent or is not a GitHub URL.
 
 Bases: [`GitHubError`](#architekta.github.exceptions.GitHubError)
 
-Raised when a README or a pyproject.toml holds no description.
+Raised when a pyproject.toml holds no description.
 
 <a id="architekta.github.exceptions.GhCliError"></a>
 
