@@ -61,7 +61,7 @@ Structured diagnostic output for CLI commands.
 
 <a id="architekta.diagnostics.DiagnosticLevel"></a>
 
-### *class* architekta.diagnostics.DiagnosticLevel(value, names=<not given>, \*values, module=None, qualname=None, type=None, start=1, boundary=None)
+### *class* architekta.diagnostics.DiagnosticLevel
 
 Bases: [`Enum`](https://docs.python.org/3/library/enum.html#enum.Enum)
 
