@@ -257,7 +257,7 @@
       }
     },
     "retired": {
-      "description": "the path prefixes that no file may hold, and that no text may store outside its records",
+      "description": "the path prefixes that no file may hold, and that no file may name outside its records",
       "type": "array",
       "items": {
         "type": "object",
