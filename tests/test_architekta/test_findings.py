@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
-import pytest
+from pathlib import Path
 
+import elenchos_profile as profile
+import pytest
+import typer
+
+from architekta.check_report import finish
 from architekta.findings import Finding, Rule, sarif_log, text_lines
 
 TRACKED = Rule("tree/tracked", "Git tracks a path that the layout keeps untracked.")
@@ -53,8 +58,8 @@ def test_stopped_run_holds_no_results() -> None:
 @pytest.mark.parametrize(
     ("rules", "message"),
     [
-        ((MISSING,), "absent from the catalogue: tree/tracked"),
-        ((TRACKED, TRACKED, MISSING), "share an identifier"),
+        ((MISSING,), "names the rule 'tree/tracked', which the tool lacks"),
+        ((TRACKED, TRACKED, MISSING), "share an id"),
     ],
 )
 def test_inconsistent_catalogue_is_refused(
@@ -66,14 +71,28 @@ def test_inconsistent_catalogue_is_refused(
 
 
 def test_log_conforms_to_the_findings_profile() -> None:
-    """The log of a planted finding, and the log of a stopped run, satisfy the profile.
-
-    Elenchos is a test dependency: its absence fails this test rather than skipping it.
-    """
-    from elenchos import profile  # pylint: disable=import-outside-toplevel
-
+    """The log of a planted finding, and the log of a stopped run, satisfy the profile."""
     assert not profile.violations(sarif_log(CATALOGUE, _planted()))
     assert not profile.violations(sarif_log(CATALOGUE, [], "the layout cannot be read"))
+
+
+@pytest.mark.parametrize(
+    ("stopped", "status"), [(None, 1), ("the layout cannot be read", 2)]
+)
+def test_the_report_file_holds_the_canonical_text(
+    tmp_path: Path, stopped: str | None, status: int
+) -> None:
+    """The file of a SARIF report holds the canonical text that the writer gives the log.
+
+    The expected text comes from the writer: a text read back from the file would keep any order
+    of its members.
+    """
+    output = tmp_path / "build" / "check.sarif"
+    with pytest.raises(typer.Exit) as stop:
+        finish(CATALOGUE, _planted(), stopped, "sarif", output)
+    assert stop.value.exit_code == status
+    log = sarif_log(CATALOGUE, [] if stopped else _planted(), stopped)
+    assert output.read_bytes() == profile.log_text(log).encode("utf-8")
 
 
 def test_text_lines_end_with_the_count() -> None:

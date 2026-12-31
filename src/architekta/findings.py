@@ -8,7 +8,9 @@ When a repository composes the checked one, the paths of the findings are stated
 
 Each finding is located at a file or a folder of the repository, relative to its root, with the
 line and the column of its offending text when it has one. The discriminator is the offending
-content, so that two findings of one rule at one file keep distinct identities.
+content, so that two findings of one rule at one file keep distinct identities. The writer of
+``elenchos_profile`` builds the log in the canonical form of the profile; the module imports it
+when it writes a log, since the extras of the checks install it.
 """
 
 from __future__ import annotations
@@ -16,17 +18,11 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
 from typing import Any, Sequence
-from urllib.parse import quote
 
 from . import __version__
 
 TOOL = "architekta"
 """Driver name of the log."""
-
-SARIF_SCHEMA = (
-    "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/"
-    "sarif-schema-2.1.0.json"
-)
 
 
 @dataclass(frozen=True)
@@ -100,36 +96,11 @@ def relocate(findings: Sequence[Finding], prefix: PurePosixPath) -> list[Finding
     ]
 
 
-def _result(finding: Finding) -> dict[str, Any]:
-    """Write one finding as a SARIF result of the profile."""
-    physical: dict[str, Any] = {
-        "artifactLocation": {"uri": quote(finding.path), "uriBaseId": "SRCROOT"}
-    }
-    if finding.position is not None:
-        physical["region"] = {
-            "startLine": finding.position[0],
-            "startColumn": finding.position[1],
-        }
-    # The logical name keeps the path readable; only the characters that end a name are escaped.
-    name = "path:" + finding.path.replace("%", "%25").replace("#", "%23")
-    result: dict[str, Any] = {
-        "ruleId": finding.rule.identifier,
-        "level": "error",
-        "message": {"text": finding.message},
-        "locations": [
-            {"physicalLocation": physical, "logicalLocations": [{"name": name}]}
-        ],
-    }
-    if finding.discriminator:
-        result["partialFingerprints"] = {"discriminator/v1": finding.discriminator}
-    return result
-
-
 def sarif_log(
     rules: Sequence[Rule], findings: Sequence[Finding], stopped: str | None = None
 ) -> dict[str, Any]:
     """
-    Write the findings log of one run of a check.
+    Write the findings log of one run of a check, in the canonical form of the profile.
 
     Parameters
     ----------
@@ -143,53 +114,43 @@ def sarif_log(
     Returns
     -------
     dict[str, Any]
-        A SARIF 2.1.0 log with one run, ready to serialize as JSON.
+        A SARIF 2.1.0 log with one run, which ``elenchos_profile.log_text`` writes as its
+        canonical text.
 
     Raises
     ------
     ValueError
         If a finding names a rule absent from the catalogue, or two rules share an identifier.
     """
-    identifiers = [rule.identifier for rule in rules]
-    if len(set(identifiers)) != len(identifiers):
-        raise ValueError("two rules of the catalogue share an identifier")
-    unknown = sorted(
-        {finding.rule.identifier for finding in findings} - set(identifiers)
+    # pylint: disable-next=import-outside-toplevel
+    import elenchos_profile as profile
+
+    tool = profile.Tool(
+        name=TOOL,
+        version=__version__,
+        rules=[
+            profile.Rule(rule.identifier, rule.description, "error") for rule in rules
+        ],
     )
-    if unknown:
-        raise ValueError(
-            f"findings name rules absent from the catalogue: {', '.join(unknown)}"
-        )
-    run: dict[str, Any] = {
-        "tool": {
-            "driver": {
-                "name": TOOL,
-                "version": __version__,
-                "isComprehensive": True,
-                "rules": [
-                    {
-                        "id": rule.identifier,
-                        "shortDescription": {"text": rule.description},
-                        "defaultConfiguration": {"level": "error"},
-                    }
-                    for rule in rules
-                ],
-            }
-        },
-        "columnKind": "unicodeCodePoints",
-    }
     if stopped is not None:
-        run["invocations"] = [
-            {
-                "executionSuccessful": False,
-                "toolExecutionNotifications": [
-                    {"level": "error", "message": {"text": stopped}}
-                ],
-            }
-        ]
-    else:
-        run["results"] = [_result(finding) for finding in findings]
-    return {"version": "2.1.0", "$schema": SARIF_SCHEMA, "runs": [run]}
+        return profile.build_log(tool, [], profile.Incomplete([stopped], begun=False))
+    return profile.build_log(
+        tool,
+        [
+            profile.Finding(
+                rule_id=finding.rule.identifier,
+                message=finding.message,
+                resource=f"path:{finding.path}",
+                region=(
+                    None
+                    if finding.position is None
+                    else profile.Region(*finding.position)
+                ),
+                discriminator=finding.discriminator,
+            )
+            for finding in findings
+        ],
+    )
 
 
 def text_lines(findings: Sequence[Finding]) -> list[str]:

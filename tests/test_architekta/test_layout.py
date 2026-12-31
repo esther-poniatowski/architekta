@@ -328,7 +328,7 @@ def test_each_form_of_a_retired_path_is_reported_once(tmp_path: Path) -> None:
 
 def test_the_log_conforms_to_the_findings_profile(tmp_path: Path) -> None:
     """The log of the findings, and the log of a stopped check, conform to the profile."""
-    profile = importlib.import_module("elenchos.profile")
+    profile = importlib.import_module("elenchos_profile")
     layout = load_layout(repository(tmp_path))
     log = sarif_log(RULES, check_layout(layout, tmp_path, FakeReader(tmp_path)))
     assert profile.violations(log) == []

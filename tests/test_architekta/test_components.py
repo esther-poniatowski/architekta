@@ -694,7 +694,7 @@ def test_a_missing_root_stops_the_check(tmp_path: Path) -> None:
 
 def test_the_log_conforms_to_the_findings_profile(tmp_path: Path) -> None:
     """The log of findings, and the log of a stopped check, conform to the profile of Elenchos."""
-    profile = importlib.import_module("elenchos.profile")
+    profile = importlib.import_module("elenchos_profile")
     policy, root = fixture(tmp_path)
     gitlink(root, "tools/other")
     findings: list[Finding] = check_components(load_policy(policy), root)

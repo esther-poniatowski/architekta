@@ -7,7 +7,6 @@ lines or a findings log, written to standard output or to a file, and the exit s
 finding, 1 with a finding, and 2 when the check could not run.
 """
 
-import json
 from pathlib import Path, PurePosixPath
 from typing import NoReturn, Optional, Sequence
 
@@ -55,12 +54,11 @@ def finish(
         The file of the report; standard output when None.
     """
     if output_format == "sarif":
-        report = (
-            json.dumps(
-                sarif_log(rules, findings, stopped), indent=2, ensure_ascii=False
-            )
-            + "\n"
-        )
+        # The extras of the checks install elenchos-profile, as `findings.sarif_log` states.
+        # pylint: disable-next=import-outside-toplevel
+        from elenchos_profile import log_text
+
+        report = log_text(sarif_log(rules, findings, stopped))
     else:
         report = (
             "\n".join([f"architekta: {stopped}"] if stopped else text_lines(findings))
@@ -70,7 +68,7 @@ def finish(
         typer.echo(report, nl=False)
     else:
         output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(report, encoding="utf-8")
+        output.write_bytes(report.encode("utf-8"))
     if stopped is not None:
         raise typer.Exit(EXIT_ERROR)
     raise typer.Exit(1 if findings else 0)

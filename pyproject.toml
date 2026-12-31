@@ -44,21 +44,19 @@ dependencies = [
 [project.optional-dependencies]
 mamba = []               # Mamba support (e.g. "libmambapy", not available on PyPI)
 # Each check subpackage declares the libraries that only its code imports. An extra gains an
-# entry in the same change as the first module that imports the library.
+# entry in the same change as the first module that imports the library. Each check writes its
+# findings log with the writer of elenchos-profile, so each extra installs it.
 # architekta.layout checks a layout against its schema, and reads the metadata, the links and the
 # exclusions of a repository through the read package of Anagraphe.
 layout = [
     "jsonschema>=4.18",
     "anagraphe-read>=0.20,<1",
+    "elenchos-profile>=0.3,<1",
 ]
 # architekta.components checks a policy and a registry against their schemas.
 components = [
     "jsonschema>=4.18",
-]
-# The tests check the findings logs with the profile interface of Elenchos, installed without its
-# extra `validate`.
-test = [
-    "elenchos>=0.1,<1",
+    "elenchos-profile>=0.3,<1",
 ]
 
 # --- Package Source Code --------------------------------------------------------------------------
@@ -84,11 +82,6 @@ architekta = "architekta.cli:app"
 arkt = "architekta.cli:app"
 
 # --- Tool Configurations --------------------------------------------------------------------------
-
-# Elenchos ships no `py.typed` marker, so mypy reads its annotated sources, which the tests import.
-[[tool.mypy.overrides]]
-module = ["elenchos", "elenchos.*"]
-follow_untyped_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
