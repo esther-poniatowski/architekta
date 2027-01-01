@@ -26,31 +26,31 @@ class AnagrapheReader:
     """
 
     def __init__(self, root: Path, config: Path | None = None) -> None:
-        self._repository = open_repository(root, config=config)
+        self._reader = open_repository(root, config=config)
         self._metadata: dict[str, Mapping[str, Any]] = {}
 
     def metadata(self, path: str) -> Mapping[str, Any]:
         """Return the metadata of a file, read through its declared metadata source."""
         if path not in self._metadata:
-            self._metadata[path] = self._repository.metadata(path)
+            self._metadata[path] = self._reader.metadata(path)
         return self._metadata[path]
 
     def references(self, path: str) -> Sequence[Any]:
         """Return the pointers of a file, each resolved to a path of the repository or None."""
-        return self._repository.references(path)
+        return self._reader.references(path)
 
     def mentions(self, path: str) -> Sequence[Any]:
         """Return the paths written in a file, each with the paths of the repository it may name."""
-        return self._repository.mentions(path)
+        return self._reader.mentions(path)
 
     def exempt(self, path: str) -> bool:
         """Whether the shared exclusions of the repository leave a path out."""
-        return self._repository.exempt(path)
+        return self._reader.exempt(path)
 
     def index_type(self, path: str) -> str:
         """Return the type that the location of an index, its declaration or the default gives."""
-        return self._repository.index_type(path)
+        return self._reader.index_type(path)
 
     def role_key(self) -> str | None:
         """Return the metadata key bound to the field `role`, None when the field is removed."""
-        return self._repository.field_key("role")
+        return self._reader.field_key("role")
